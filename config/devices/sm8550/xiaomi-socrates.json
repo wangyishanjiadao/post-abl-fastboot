@@ -73,7 +73,7 @@
     "required_raw_files": [
       "Panel_M11_42_02_0a_dsc_cmd.xml",
       "QcomChargerCfg.cfg",
-      "SecParti.cfg"
+      "uefipil.cfg"
     ],
     "apriori_order": [
       [
@@ -148,7 +148,7 @@
           "0d000014"
         ]
       ],
-      "QcomChargerDxeLA": [
+      "QcomChargerDxe": [
         [
           "0x0D968",
           "096a9852890200b9f3031faa0a000014"
