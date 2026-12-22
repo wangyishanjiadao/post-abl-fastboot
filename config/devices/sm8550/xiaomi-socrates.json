@@ -41,7 +41,7 @@
     "has_boardid_dxe": false,
     "has_bl_unlock_sn": false,
     "wifi_only_no_imei": false,
-    "has_xiaomi_miproduct_noavb_patch": false,
+    "has_xiaomi_miproduct_noavb_patch": true,
     "fastboot_hotkey": "vol_up_down",
     "boot_hw_wdog_guard": false,
     "supports_no_avb": true,
