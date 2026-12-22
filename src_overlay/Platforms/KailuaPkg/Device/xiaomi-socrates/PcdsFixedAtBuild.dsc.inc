@@ -9,8 +9,8 @@
   # Keep HW watchdog guard disabled on initial bring-up until verified on hardware
   gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard|FALSE
 
-  # Keep silent boot in production
-  gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|FALSE
+  # Bring-up diagnostic: keep PrePi/DXE logs visible on screen (disable silent boot)
+  gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|TRUE
 
   # Redmi K60 Pro (socrates) supports NO_AVB (has vbmeta_a/b, no pvmfw, no dataext)
   gQcomTokenSpaceGuid.PcdPablNoAvbSupported|TRUE
