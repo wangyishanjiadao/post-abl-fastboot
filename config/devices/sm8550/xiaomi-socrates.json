@@ -1,0 +1,208 @@
+{
+  "soc": "sm8550",
+  "silicon": "Sm8550",
+  "device": "xiaomi-socrates",
+  "product_tag": "SOCRATES",
+  "aliases": [
+    "socrates",
+    "22127RK46C",
+    "M11",
+    "Redmi K60 Pro",
+    "xiaomi-socrates"
+  ],
+  "package": "KailuaPkg",
+  "platform_build_script": "Platforms/KailuaPkg/PlatformBuildNoSb.py",
+  "fd_filename": "SM8550_EFI.fd",
+  "silicon_seed_from": "git_checkout",
+  "extra_submodules": [
+    "Platforms/SurfaceDuoACPI"
+  ],
+  "bootshim": {
+    "mode": "default",
+    "uefi_base": "0xC7CC0000",
+    "uefi_size": "0x00400000",
+    "custom_src": null
+  },
+  "bootimg": {
+    "header_version": 4,
+    "pagesize": 4096,
+    "os_version": "13.0.0",
+    "os_patch_level": "2023-04-01",
+    "payload_mode": "postbuild_bootpayload",
+    "append_dtb": null,
+    "output_image_name": "uefi_socrates_nosb_v4.img",
+    "intermediate_fd_name": "SM8550_EFI_SOCRATES_NOSB.fd",
+    "intermediate_dtb": null
+  },
+  "oem_profile": {
+    "library": "xiaomi",
+    "has_oemowninfo": false,
+    "has_rpmb_region": false,
+    "has_boardid_dxe": false,
+    "has_bl_unlock_sn": false,
+    "wifi_only_no_imei": false,
+    "has_xiaomi_miproduct_noavb_patch": false,
+    "fastboot_hotkey": "vol_up_down",
+    "boot_hw_wdog_guard": false,
+    "supports_no_avb": true,
+    "has_dataext": false
+  },
+  "verify": {
+    "expected_resolution": [
+      1440,
+      3200
+    ],
+    "smbios_tokens": [
+      "Redmi",
+      "Redmi K60 Pro",
+      "socrates"
+    ],
+    "abl_product": "socrates",
+    "banner_model": "Redmi K60 Pro",
+    "local_extracted_dir": null,
+    "omitted_dxe_guids": [
+      "7942a7eb-b7d5-4e2e-b908-831e4de55b58",
+      "040e1e61-0afb-411b-9ec9-00f3fc59cc13",
+      "1c04f529-0612-4319-9315-b2e75c16810a"
+    ],
+    "required_dxe_guids": {
+      "FontDxe": "ed15ffd5-bc96-4107-9118-95366600188e",
+      "PmicDxe": "5776232e-082d-4b75-9a0e-fe1d13f7a5d9",
+      "QcomChargerDxeLA": "4bce7f36-428e-4393-99e3-7e0844404dba"
+    },
+    "required_raw_files": [
+      "Panel_M11_42_02_0a_dsc_cmd.xml",
+      "QcomChargerCfg.cfg",
+      "SecParti.cfg"
+    ],
+    "apriori_order": [
+      [
+        "I2CDxe",
+        "04de8591-d2b3-4077-bbbe-b12070094eb6"
+      ],
+      [
+        "SPMIDxe",
+        "2a7b4bef-80cd-49e1-b473-374ba4d673fc"
+      ],
+      [
+        "PmicDxe",
+        "5776232e-082d-4b75-9a0e-fe1d13f7a5d9"
+      ],
+      [
+        "UsbPwrCtrlDxe",
+        "11faed4c-b21f-4d88-8e48-c4c28a1e50df"
+      ],
+      [
+        "QcomChargerDxeLA",
+        "4bce7f36-428e-4393-99e3-7e0844404dba"
+      ],
+      [
+        "ChargerExDxe",
+        "2e3042f3-2bb9-463f-8866-56d75b7c4ab0"
+      ],
+      [
+        "UsbfnDwc3Dxe",
+        "94f8a6a7-dc34-4101-88c1-99179cceae83"
+      ]
+    ],
+    "dxe_binary_patches": {
+      "ClockDxe": [
+        [
+          "0x0C480",
+          "39000014"
+        ]
+      ],
+      "SPMIDxe": [
+        [
+          "0x01554",
+          "00008052c0035fd6"
+        ],
+        [
+          "0x02EAC",
+          "00008052c0035fd6"
+        ]
+      ],
+      "PmicDxe": [
+        [
+          "0x14744",
+          "00008052c0035fd6"
+        ],
+        [
+          "0x1CAF4",
+          "00008052c0035fd6"
+        ]
+      ],
+      "UFSDxe": [
+        [
+          "0x0369C",
+          "00008052c0035fd6"
+        ]
+      ],
+      "UsbConfigDxe": [
+        [
+          "0x03F70",
+          "96000014"
+        ],
+        [
+          "0x0538C",
+          "0d000014"
+        ]
+      ],
+      "QcomChargerDxeLA": [
+        [
+          "0x0D968",
+          "096a9852890200b9f3031faa0a000014"
+        ],
+        [
+          "0x0DD4C",
+          "e0031faa"
+        ],
+        [
+          "0x0DD54",
+          "22038052"
+        ]
+      ]
+    },
+    "memory_map_checks": [
+      {
+        "name": "FD Reserved I",
+        "addr": "0xA7000000",
+        "length": "0x00400000"
+      },
+      {
+        "name": "UEFI Stack",
+        "addr": "0xA760D000",
+        "length": "0x00040000"
+      },
+      {
+        "name": "Display Reserved",
+        "addr": "0xB8000000",
+        "length": "0x02B00000"
+      },
+      {
+        "name": "DXE Heap",
+        "addr": "0xBAB00000",
+        "length": "0x0D1C0000"
+      },
+      {
+        "name": "UEFI FD",
+        "addr": "0xC7CC0000",
+        "length": "0x00400000"
+      },
+      {
+        "name": "Kernel Log",
+        "addr": "0xF3000000",
+        "length": "0x00200000"
+      }
+    ],
+    "sec_finder_token": "KailuaSecFinder",
+    "dload_cookie_addr": "0x01FD9000",
+    "check_bds_linuxloader_only": true,
+    "check_sec_finder_unit": false,
+    "check_gpt4_templates": false
+  },
+  "release": {
+    "include_gpt_tool": false,
+    "generate_update_json": false
+  }
+}
