@@ -178,7 +178,7 @@ UfsTraceEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
   if (!EFI_ERROR (Status)) {
     Status = mRouter->Register (Observe, TPL_CALLBACK);
     if (!EFI_ERROR (Status)) {
-      LOG_LINE ("[DIAG-7] UFS trace ready U1-U8");
+      LOG_LINE ("[DIAG-8] UFS trace ready U1-U8");
       return EFI_SUCCESS;
     }
     gBS->CloseEvent (End);

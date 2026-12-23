@@ -173,7 +173,7 @@ PrePiMain (
   }
 #endif
 #if FixedPcdGetBool (PcdPablPrePiDiagnostics)
-  PREPI_MARK ("[DIAG-7] PrePi");
+  PREPI_MARK ("[DIAG-8] PrePi");
   mPreviousVbar = ArmReadVBar ();
   ArmWriteVBar ((UINTN)PrePiDiagnosticVectors);
   ArmInstructionSynchronizationBarrier ();

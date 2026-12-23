@@ -8,7 +8,7 @@
 
 此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
 
-设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-7] PrePi`，若进入 UFS 诊断驱动，还会显示 `[DIAG-7] UFS trace ready U1-U8`。各标记表示程序到达该处。
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-8] PrePi`，若进入 UFS 诊断驱动，还会显示 `[DIAG-8] UFS trace ready U1-U8`。各标记表示程序到达该处。
 
 | 最后一条标记 | 下一段需要检查的代码 |
 | --- | --- |
@@ -97,6 +97,18 @@ ASSERT DebugLib.c +78: Format != ((void *) 0)
 DIAG-7 删除这两段范围内的三条 PrePi 描述符，由 DXE 动态注册。保留 DIAG-6 的 UFS 兼容性补丁和 U1–U8 标记。镜像校验检查驱动顺序、原厂父区域记录和完整的 PrePi 地址区间。构建后可运行 `python scripts/test_socrates_hwio.py`，使用 `pefile` 和 `unicorn` 执行镜像中实际的 `Clock_InitBases`、HWIO 及 DALSys 映射代码。GCD、内存分配和日志由测试模拟。DIAG-7 在仿真中成功解析全部 7 个时钟基址，仍需实机确认。
 
 本轮 DIAG-7 镜像 SHA-256 为 `30f626570e21360d55ed6519bb6d8c77bff300d3d94945840ffd333b8a087888`。临时启动时先检查 `ClockDxe.efi` 对应的 `[DXE] RETURN` 和后续驱动名，再记录最后一条 UFS 标记或新的错误行。温度读数仍固定为 25 °C，测试期间需有人看管。
+
+### DIAG-8 的电源键确认
+
+DIAG-7 实机反馈已到达首次许可页面，音量键可以移动选项，电源键无法确认。照片没有显示固件哈希，尚未验证 Fastboot 命令或存储读写。
+
+`PatchedBinaries/ButtonsDxe.inf` 引用的驱动将单按电源键编码为 `ScanCode=0, UnicodeChar=0x0D`。LinuxLoader 的 `GetKeyPress` 仅读取 `ScanCode`，菜单把零当作无按键。`MenuKeysHandler` 需要 `SCAN_SUSPEND`（`0x0102`）才能调用 `PowerKeyFunc`。
+
+DIAG-8 仅对 socrates 在 DSC、固件卷和 APRIORI 中改用原厂 `Binaries/QcomPkg/Drivers/ButtonsDxe/ButtonsDxe.inf`。原厂驱动在 `0x3B80` 加载 `0x0102` 并跳到 `0x3AD8` 写入扫描码。校验脚本检查打包驱动的 GUID、调度顺序、上述指令和文件 SHA-256。许可页原有的 10 秒同意等待时间和手动选择保持不变。
+
+仿真中，DIAG-8 的短按在许可页和 Fastboot 菜单各触发一次确认回调，音量上、音量下和双音量键仍分别发出 `0x01`、`0x02`、`0x17`。测试使用模拟的 UEFI 输入协议并在动作回调入口截停。实机可先选中 `Language: English / 中文`，短按并松开电源键，观察是否只切换一次语言。该项不改变许可决定。温度读数仍固定为 25 °C，仅做有人看管的临时启动测试。
+
+本次 DIAG-8 镜像 SHA-256 为 `a119c0aa89144c127b057d898ab68bcf89ada6d086a1db06b0f72cd22838f3c8`。
 
 ## 目标硬件与镜像规格
 

@@ -119,6 +119,10 @@
       [
         "UsbfnDwc3Dxe",
         "94f8a6a7-dc34-4101-88c1-99179cceae83"
+      ],
+      [
+        "ButtonsDxe",
+        "5bd181db-0487-4f1a-ae73-820e165611b3"
       ]
     ],
     "dxe_binary_patches": {

@@ -423,8 +423,8 @@ def verify_universal_core(
         f"{img_path.name}: PeiUniCore missing ABL FDT handoff log string"
     )
     if vcfg.get("prepi_diagnostics", False):
-        markers = [b"[DIAG-7]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
-        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-7] "):
+        markers = [b"[DIAG-8]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
+        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-8] "):
             assert mark in dxe_pe, f"{img_path.name}: missing DXE trace {mark!r}"
         if cfg["soc"] == "sm8550":
             markers.extend(f"[H{i}]".encode("ascii") for i in range(1, 8))
@@ -1247,13 +1247,23 @@ def inspect_target_image(img_path: Path, cfg: dict) -> dict:
         return sec["data"]
 
     fb_pe = get_pe("SimpleFbDxe")
+    if cfg["device"] == "xiaomi-socrates":
+        buttons = get_pe_by_guid("5bd181db-0487-4f1a-ae73-820e165611b3")
+        # Stock: mov w8, #0x102; b 0x3ad8 (ScanCode). The alternate upstream
+        # driver writes Unicode CR at 0x3b34, which GetKeyPress discards.
+        assert buttons[0x3B80:0x3B88] == bytes.fromhex("48208052d5ffff17"), (
+            "socrates power button must emit SCAN_SUSPEND, not Unicode CR"
+        )
+        assert sha256_bytes(buttons) == "0dd8c33da4a8f50e7bacae97c24d37cca5add770a63338c2a9bffbe9c2396dfc", (
+            "socrates ButtonsDxe changed. Revalidate the physical key mappings."
+        )
     if cfg["device"] == "xiaomi-socrates" and cfg["verify"].get("prepi_diagnostics"):
         ufs = get_pe_by_guid("0d35cd8e-97ea-4f9a-96af-0f0d89f76567")
         assert sha256_bytes(ufs) == "ba389175157ba47379c9b9443ec982e2be34ace137fbc598689f8ac7f5326408", (
             "UFSDxe changed. Revalidate UfsTraceDxe host offsets before sampling."
         )
         trace = get_pe("UfsTraceDxe")
-        for mark in (b"[DIAG-7] UFS trace ready U1-U8", b"[UFS] armed 10ms",
+        for mark in (b"[DIAG-8] UFS trace ready U1-U8", b"[UFS] armed 10ms",
                      b"[UFS] periodic timer unavailable", b"UIC=", b"[UFS] entry returned"):
             assert mark in trace, f"UfsTraceDxe missing {mark!r}"
         for step in range(1, 9):
