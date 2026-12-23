@@ -1,0 +1,32 @@
+[Defines]
+  INF_VERSION = 0x0001001B
+  BASE_NAME = UfsTraceDxe
+  FILE_GUID = 5AC2CAE1-361F-4D26-B838-9329402BD4ED
+  MODULE_TYPE = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT = UfsTraceEntry
+
+[Sources]
+  UfsTraceDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  BaseMemoryLib
+  DevicePathLib
+  PrintLib
+  SerialPortLib
+
+[Protocols]
+  gEfiLoadedImageProtocolGuid
+  gEfiRscHandlerProtocolGuid
+
+[Guids]
+  gEfiEndOfDxeEventGroupGuid
+
+[Depex]
+  gEfiRscHandlerProtocolGuid

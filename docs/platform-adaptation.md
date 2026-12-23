@@ -8,7 +8,7 @@
 
 此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
 
-设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。调试版屏幕以 `[DIAG-4] PrePi` 区分同名构建。各标记通过 `SerialPortWrite` 直接输出，表示程序到达该处。
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。调试版屏幕以 `[DIAG-5] PrePi` 区分同名构建。各标记通过 `SerialPortWrite` 直接输出，表示程序到达该处。
 
 | 最后一条标记 | 下一段需要检查的代码 |
 | --- | --- |
@@ -32,6 +32,19 @@ DIAG-4 将诊断字体从 2 倍放大到 4 倍。屏幕省略常规协议安装�
 DIAG-2 真机日志已到达 P07，原厂调度器和 SEC DTB 接口地址分别为 `0xA703A948` 和 `0xA703A0C8`。接下来的 FV2 搜索依赖每项的长度推进。DIAG-3 在写入初始 HOB 前对尚未使用的 DXE 堆首 64 KiB 执行缓存失效操作。平台代码按堆范围和原始链尾检查每条记录，避免零长度导致遍历无法前进。若出现 `[HOB] bad record`，请记录地址、类型和长度。错误路径会输出 `[FAIL] PlatformPeim` 并停止，避免将损坏的链表传入 DXE。实机是否存在缓存或记录损坏仍待验证。
 
 诊断版在 PrePi 主核临时使用位于可执行 FD 内的异常向量。发生异常时，记录异常级别、向量槽、ESR、ELR、FAR 和 LR，然后停止。FAR 是否有效取决于异常类型。若栈、取指或屏幕写入已失效，异常信息可能无法显示。进入 DXE 加载流程前恢复原向量。请保留同一次构建的 FD 和 `ArmPlatformPrePiUniCore.map` 供定位。只做临时启动测试，拍下完整屏幕和最后一条标记。当前移植版充电驱动的温度读数固定，测试期间避免长时间接电或无人看管。
+
+### DIAG-5 的 UFS 采样
+
+DIAG-4 真机录像在 `UFSDxe.efi` 的 BEGIN 后约 5 秒变黑，未观察到 RETURN。DIAG-5 在 socrates 的 APRIORI 列表中加入 `UfsTraceDxe`，使用 DXE 状态码通知识别目标镜像。校验脚本检查驱动顺序和 UFSDxe 的完整 SHA-256。更换原厂驱动时必须重新核对字段布局。诊断驱动只读取目标镜像的数据区，不访问控制器寄存器，也不向存储设备发命令。
+
+`UFS trace ready` 表示已注册回调。`[UFS] sampling 250ms` 表示已匹配目标，随后尝试每 250 毫秒采样一次，最多 16 次。若驱动返回会显示 `[UFS] entry returned`。若中断、事件调度或显示刷新停止，采样行也可能停止，不能据此单独推断硬件故障。
+
+| 字段 | 含义 |
+| --- | --- |
+| S、B | 主机状态字节、寄存器基址指针是否非空 |
+| UIC | 驱动最近记录的链路命令，十六进制 |
+| N、E | 累计错误数、八项循环记录中的最新错误编号，E 为十六进制 |
+| IS | 驱动上次保存的中断状态快照，可能尚未更新 |
 
 ## 目标硬件与镜像规格
 
