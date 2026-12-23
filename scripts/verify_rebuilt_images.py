@@ -525,7 +525,7 @@ def verify_universal_core(
         and (has_arm64_movz_imm16(ll_pe, 0x77C7) or has_le_u32(ll_pe, 0x009177C7))
         and (has_arm64_movz_imm16(ll_pe, 0x6BFE) or has_le_u32(ll_pe, 0x004D6BFE))
     ), (
-        f"{img_path.name}: LinuxLoader missing Gemini (#4796E3 -> #9177C7) or DeepSeek (#4D6BFE) RGB span colors"
+        f"{img_path.name}: LinuxLoader missing gemini (#4796E3 -> #9177C7) or gpt6.3Astra (#4D6BFE) RGB span colors"
     )
     assert has_arm64_lt_30000(ll_pe), (
         f"{img_path.name}: LinuxLoader missing 30000ms Fastboot battery refresh interval"
@@ -667,10 +667,10 @@ def verify_universal_core(
         b"Trailing Boot - absent, OEM Key: ready (%a)\x00",
         b"Trailing Boot - corrupt, OEM Key: ready (%a)\x00",
         b"PABL-FB Version - %a\x00",
-        b"Post-ABL Fastboot (PABL-FB) for %a by WASDDestroy (with Gemini 4 Series and DeepSeek v4.1 Flash)",
+        "Post-ABL Fastboot (PABL-FB) for %a by sao-mooncake（扫月饼） (with gemini gpt6.3Astra)".encode("utf-8"),
         b"\nVolume up/down to browse menu, Power to select\n\n",
-        b"Gemini\x00",
-        b"DeepSeek\x00",
+        b"gemini\x00",
+        b"gpt6.3Astra\x00",
         b"is-userspace\x00",
         b"MarkCurrentSlotSuccessful: Slot %s attr 0x%lx -> 0x%lx",
         b"Error writing primary GPT header",

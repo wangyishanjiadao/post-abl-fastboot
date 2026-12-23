@@ -135,8 +135,8 @@
     "max_cols": 22
   },
   "STR_FB_BANNER_FMT": {
-    "en": "Post-ABL Fastboot (PABL-FB) for %a by WASDDestroy (with Gemini 4 Series and DeepSeek v4.1 Flash)",
-    "zh": "Post-ABL Fastboot (PABL-FB) 适配 %a | 作者 WASDDestroy (Gemini 4 Series & DeepSeek v4.1 Flash 协助)"
+    "en": "Post-ABL Fastboot (PABL-FB) for %a by sao-mooncake（扫月饼） (with gemini gpt6.3Astra)",
+    "zh": "Post-ABL Fastboot (PABL-FB) 适配 %a | 作者 sao-mooncake（扫月饼） (gemini gpt6.3Astra)"
   },
   "STR_FB_KEY_HINT": {
     "en": "\nVolume up/down to browse menu, Power to select\n\n",
