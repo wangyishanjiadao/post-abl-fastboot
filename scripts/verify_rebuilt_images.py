@@ -374,8 +374,8 @@ def verify_universal_core(
         f"{img_path.name}: PeiUniCore missing ABL FDT handoff log string"
     )
     if vcfg.get("prepi_diagnostics", False):
-        markers = [b"[DIAG-5]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
-        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-5] "):
+        markers = [b"[DIAG-6]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
+        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-6] "):
             assert mark in dxe_pe, f"{img_path.name}: missing DXE trace {mark!r}"
         if cfg["soc"] == "sm8550":
             markers.extend(f"[H{i}]".encode("ascii") for i in range(1, 8))
@@ -1200,12 +1200,15 @@ def inspect_target_image(img_path: Path, cfg: dict) -> dict:
     fb_pe = get_pe("SimpleFbDxe")
     if cfg["device"] == "xiaomi-socrates" and cfg["verify"].get("prepi_diagnostics"):
         ufs = get_pe_by_guid("0d35cd8e-97ea-4f9a-96af-0f0d89f76567")
-        assert sha256_bytes(ufs) == "79e6791e53ea0b4b3bc60698604f5415aa44927b2ae3398b0a3116c3360851c7", (
+        assert sha256_bytes(ufs) == "ba389175157ba47379c9b9443ec982e2be34ace137fbc598689f8ac7f5326408", (
             "UFSDxe changed. Revalidate UfsTraceDxe host offsets before sampling."
         )
         trace = get_pe("UfsTraceDxe")
-        for mark in (b"[DIAG-5] UFS trace ready", b"[UFS] sampling", b"UIC=", b"[UFS] entry returned"):
+        for mark in (b"[DIAG-6] UFS trace ready U1-U8", b"[UFS] armed 10ms",
+                     b"[UFS] periodic timer unavailable", b"UIC=", b"[UFS] entry returned"):
             assert mark in trace, f"UfsTraceDxe missing {mark!r}"
+        for step in range(1, 9):
+            assert f"[U{step}] ".encode() in trace, f"UfsTraceDxe missing step {step}"
         pair = (uuid.UUID(inner_uis["UfsTraceDxe"]["guid"]).bytes_le +
                 uuid.UUID(inner_uis["UFSDxe"]["guid"]).bytes_le)
         apriori = inner_by_guid["fc510ee7-ffdc-11d4-bd41-0080c73c8881"]

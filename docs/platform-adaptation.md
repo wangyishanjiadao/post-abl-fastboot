@@ -8,7 +8,7 @@
 
 此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
 
-设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。调试版屏幕以 `[DIAG-5] PrePi` 区分同名构建。各标记通过 `SerialPortWrite` 直接输出，表示程序到达该处。
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-6] PrePi` 和 `[DIAG-6] UFS trace ready U1-U8`。各标记表示程序到达该处。
 
 | 最后一条标记 | 下一段需要检查的代码 |
 | --- | --- |
@@ -45,6 +45,33 @@ DIAG-4 真机录像在 `UFSDxe.efi` 的 BEGIN 后约 5 秒变黑，未观察到 
 | UIC | 驱动最近记录的链路命令，十六进制 |
 | N、E | 累计错误数、八项循环记录中的最新错误编号，E 为十六进制 |
 | IS | 驱动上次保存的中断状态快照，可能尚未更新 |
+
+### DIAG-6 的 UFS 启动路径
+
+DIAG-5 录像约 5.63 秒时已出现 `UFSDxe.efi`、`[DXE] BEGIN` 和 `[UFS] sampling 250ms`。11.30 秒仍能看到日志，11.33 秒已黑屏。没有看到编号采样、`[UFS] entry returned` 或再次开机的画面。该次构建记录的镜像 SHA-256 为 `a2965041f098232a87ac4a9c889198523fd7dfdb9448d0c4d06f38d96cc1c578`。录像只可辨认版本标记，不能据此确认文件哈希、重启原因或故障指令。
+
+DIAG-6 增加一页 `UFS GCC` 设备内存映射（`0x00177000 + 0x1000`）。原厂驱动的时钟函数会直接读写 `0x00177074`。此前的初始页表缺少该页，进入驱动时的实际映射仍待实机确认。
+
+驱动改动仅适配 socrates 的 `OS3.0.304.0.WMKCNXM`。UFS 启动分支在 `0x3A00` 保留 ABL 已配置的 IOMMU 域，其他启动介质分支保持原样。热启动分支在 `0xFF54` 调用原时钟函数，主机状态为零时尝试退出 Hibern8 并调用 `0xE204` 清理 UIC 错误。随后由原有的 `DME_PEER_GET` 判断链路能否继续。设备逻辑单元 `0xD0` 在 `0x9574` 改用原驱动的 START STOP UNIT，保留紧随其后的失败判断。以上是待验证的兼容性改动。
+
+`[UFS] armed 10ms` 表示已成功设置首次定时器。首条采样后改为每 250 毫秒采样一次，最多 16 条。下面的状态码在进入对应调用前主动上报，不依赖定时器。若只看到 `PROGRESS CODE: V0305855n I1`，末位 `n` 对应 `Un`。不同分支可跳过部分标记。
+
+| 标记 | 将要执行的操作 |
+| --- | --- |
+| U1 | 初始化驱动锁，随后检查启动设备并请求 HWIO 映射 |
+| U2 | 打开设备逻辑单元 |
+| U3 | 请求 UFS 供电，随后分配传输队列 |
+| U4 | 配置热启动时钟 |
+| U5 | 尝试退出 Hibern8，随后清理残留错误 |
+| U6 | 查询对端链路属性 |
+| U7 | 启动设备逻辑单元 |
+| U8 | 读取设备信息 |
+
+本次含 U1–U8 的 DIAG-6 镜像 SHA-256 为 `d0c067a299f4590d71e960498f73e39f5aeab4a6ad6c4728dcbb27d198af2c8e`。构建时使用本地已有的 `PcdDebugPrintErrorLevel=0x8007ee4f`。后续重新构建时版本头可能变化，应以当次校验报告为准。
+
+仅临时启动并全程看管。充电驱动的 `BATT_THERM` 仍固定为 25 °C。拍摄青线前的最后几行，记录最后一个 U 标记、采样值和黑屏时间。若出现 `[UFS] entry returned`，继续记录下一驱动和是否出现菜单。入口返回本身无法确认已枚举存储。
+
+补丁的汇编源见 [UfsWarm.S](../src_overlay/Platforms/KailuaPkg/Device/xiaomi-socrates/UfsTraceDxe/UfsWarm.S)。它按 RVA 排列，空洞不能写回驱动。构建直接使用已修改的 `UFSDxe.efi`。[设备配置](../config/devices/sm8550/xiaomi-socrates.json)列出待校验的字节区间，校验脚本另核对整份驱动的 SHA-256。安装 `pefile` 和 `unicorn` 的主机可在仓库根目录运行 `python scripts/test_socrates_ufs.py`。仿真执行驱动指令，模拟寄存器、时钟协议等外部服务，无法验证真实供电、DMA、存储读写或 USB 枚举。
 
 ## 目标硬件与镜像规格
 

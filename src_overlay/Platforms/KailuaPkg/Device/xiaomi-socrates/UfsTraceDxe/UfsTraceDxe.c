@@ -14,6 +14,7 @@
 // own host structure in .data. Never follow MMIO pointers or send commands.
 #define HOST_RVA  0x1E540
 #define UFS_SIZE  0x21000
+#define UFS_STEP  (EFI_SOFTWARE_DXE_BS_DRIVER | EFI_OEM_SPECIFIC | 0x550)
 #define LOG_LINE(Text) SerialPortWrite ((UINT8 *)(Text "\r\n"), sizeof (Text "\r\n") - 1)
 STATIC CONST EFI_GUID mUfsGuid = {
   0x0d35cd8e, 0x97ea, 0x4f9a, {0x96,0xaf,0x0f,0x0d,0x89,0xf7,0x65,0x67}
@@ -76,7 +77,11 @@ Sample (EFI_EVENT Event, VOID *Context)
           *(CONST volatile UINT32 *)(Host + 0x3C4)
           );
   SerialPortWrite ((UINT8 *)Line, Len);
-  if (mTicks == 16) {
+  if (mTicks == 1) {
+    if (EFI_ERROR (gBS->SetTimer (Event, TimerPeriodic, 2500000))) {
+      LOG_LINE ("[UFS] periodic timer unavailable");
+    }
+  } else if (mTicks == 16) {
     gBS->SetTimer (Event, TimerCancel, 0);
   }
 }
@@ -90,8 +95,25 @@ Observe (EFI_STATUS_CODE_TYPE Type, EFI_STATUS_CODE_VALUE Value, UINT32 Instance
   EFI_DEVICE_PATH_PROTOCOL *Node;
   EFI_GUID File;
 
-  if (mDone || (Type & EFI_STATUS_CODE_TYPE_MASK) != EFI_PROGRESS_CODE ||
-      (Value != (EFI_SOFTWARE_DXE_CORE | EFI_SW_PC_INIT_BEGIN) &&
+  if (mDone || (Type & EFI_STATUS_CODE_TYPE_MASK) != EFI_PROGRESS_CODE) {
+    return EFI_SUCCESS;
+  }
+  // UfsWarm.S reports these before each call, independently of the timer.
+  // The serial status code worker also prints the raw code at TPL_HIGH_LEVEL.
+  if (mHandle != NULL && Instance == 1 && Value > UFS_STEP && Value <= UFS_STEP + 8) {
+    switch (Value - UFS_STEP) {
+      case 1: LOG_LINE ("[U1] lock"); break;
+      case 2: LOG_LINE ("[U2] open device"); break;
+      case 3: LOG_LINE ("[U3] power"); break;
+      case 4: LOG_LINE ("[U4] clocks"); break;
+      case 5: LOG_LINE ("[U5] Hibern8 exit"); break;
+      case 6: LOG_LINE ("[U6] peer query"); break;
+      case 7: LOG_LINE ("[U7] start unit"); break;
+      case 8: LOG_LINE ("[U8] device info"); break;
+    }
+    return EFI_SUCCESS;
+  }
+  if ((Value != (EFI_SOFTWARE_DXE_CORE | EFI_SW_PC_INIT_BEGIN) &&
        Value != (EFI_SOFTWARE_DXE_CORE | EFI_SW_PC_INIT_END)) ||
       Data == NULL || Data->HeaderSize != sizeof (*Data) || Data->Size != sizeof (Handle)) {
     return EFI_SUCCESS;
@@ -126,9 +148,11 @@ Observe (EFI_STATUS_CODE_TYPE Type, EFI_STATUS_CODE_VALUE Value, UINT32 Instance
     if (CompareGuid (&File, &mUfsGuid)) {
       mHandle = Handle;
       mBase = Image->ImageBase;
-      LOG_LINE ("[UFS] sampling 250ms");
-      if (EFI_ERROR (gBS->SetTimer (mTimer, TimerPeriodic, 2500000))) {
+      // A stall before the old 250 ms deadline left no sample on screen.
+      if (EFI_ERROR (gBS->SetTimer (mTimer, TimerRelative, 100000))) {
         LOG_LINE ("[UFS] timer unavailable");
+      } else {
+        LOG_LINE ("[UFS] armed 10ms");
       }
       break;
     }
@@ -154,7 +178,7 @@ UfsTraceEntry (EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
   if (!EFI_ERROR (Status)) {
     Status = mRouter->Register (Observe, TPL_CALLBACK);
     if (!EFI_ERROR (Status)) {
-      LOG_LINE ("[DIAG-5] UFS trace ready");
+      LOG_LINE ("[DIAG-6] UFS trace ready U1-U8");
       return EFI_SUCCESS;
     }
     gBS->CloseEvent (End);
