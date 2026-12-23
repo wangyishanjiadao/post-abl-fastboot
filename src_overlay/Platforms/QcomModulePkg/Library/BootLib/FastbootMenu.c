@@ -239,7 +239,8 @@ STATIC FASTBOOT_MENU_PAGE_ID mActiveFastbootPage = FASTBOOT_MENU_PAGE_MAIN;
 STATIC BOOLEAN mFastbootMenuVisible = FALSE;
 STATIC FASTBOOT_MENU_PAGE_ID mReturnFastbootPage = FASTBOOT_MENU_PAGE_MAIN;
 
-STATIC CONST MENU_COLOR_SPAN mFastbootPromptSpans[] = {
+STATIC MENU_COLOR_SPAN mFastbootPromptSpans[] = {
+    {NULL, 0xFFB7DDU, 0xFF409AU}, // Localized project credit, refreshed on each draw.
     {"gemini", 0x4796E3U, 0x9177C7U},
     {"gpt6.3Astra", 0x4D6BFEU, 0x4D6BFEU},
 };
@@ -1181,9 +1182,10 @@ FastbootMenuShowScreen (OPTION_MENU_INFO *OptionMenuInfo,
         AsciiStrCatS (mFastbootCommonMsgInfo[i].Msg,
                       sizeof (mFastbootCommonMsgInfo[i].Msg),
                       PablStr (STR_FB_KEY_HINT));
+        mFastbootPromptSpans[0].Word = PablStr (STR_FB_PROJECT_CREDIT);
         AsciiStrCatS (mFastbootCommonMsgInfo[i].Msg,
                       sizeof (mFastbootCommonMsgInfo[i].Msg),
-                      PablStr (STR_FB_PROJECT_CREDIT));
+                      mFastbootPromptSpans[0].Word);
       }
       break;
     case 1:

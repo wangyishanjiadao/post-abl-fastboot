@@ -527,6 +527,9 @@ def verify_universal_core(
     ), (
         f"{img_path.name}: LinuxLoader missing gemini (#4796E3 -> #9177C7) or gpt6.3Astra (#4D6BFE) RGB span colors"
     )
+    assert has_le_u32(ll_pe, 0x00FFB7DD) and has_le_u32(ll_pe, 0x00FF409A), (
+        f"{img_path.name}: LinuxLoader missing project credit gradient (#FFB7DD -> #FF409A)"
+    )
     assert has_arm64_lt_30000(ll_pe), (
         f"{img_path.name}: LinuxLoader missing 30000ms Fastboot battery refresh interval"
     )
@@ -670,8 +673,8 @@ def verify_universal_core(
         b"Post-ABL Fastboot (PABL-FB) for %a by sao-mooncake (with gemini gpt6.3Astra)",
         "Post-ABL Fastboot (PABL-FB) 适配 %a | 作者 扫月饼 (gemini gpt6.3Astra)".encode("utf-8"),
         b"\nVolume up/down to browse menu, Power to select\n\x00",
-        b"zako Mooncake Custom Roast Project by kp\n\x00",
-        "zako月饼羞辱定制项目 by kp\n\x00".encode("utf-8"),
+        b"zako Mooncake Custom Roast Project by kp\x00",
+        "zako月饼羞辱定制项目 by kp\x00".encode("utf-8"),
         b"gemini\x00",
         b"gpt6.3Astra\x00",
         b"is-userspace\x00",
