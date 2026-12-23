@@ -423,8 +423,8 @@ def verify_universal_core(
         f"{img_path.name}: PeiUniCore missing ABL FDT handoff log string"
     )
     if vcfg.get("prepi_diagnostics", False):
-        markers = [b"[DIAG-8]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
-        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-8] "):
+        markers = [b"[DIAG-9]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
+        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-9] "):
             assert mark in dxe_pe, f"{img_path.name}: missing DXE trace {mark!r}"
         if cfg["soc"] == "sm8550":
             markers.extend(f"[H{i}]".encode("ascii") for i in range(1, 8))
@@ -1269,7 +1269,7 @@ def inspect_target_image(img_path: Path, cfg: dict) -> dict:
             "UFSDxe changed. Revalidate UfsTraceDxe host offsets before sampling."
         )
         trace = get_pe("UfsTraceDxe")
-        for mark in (b"[DIAG-8] UFS trace ready U1-U8", b"[UFS] armed 10ms",
+        for mark in (b"[DIAG-9] UFS trace ready U1-U8", b"[UFS] armed 10ms",
                      b"[UFS] periodic timer unavailable", b"UIC=", b"[UFS] entry returned"):
             assert mark in trace, f"UfsTraceDxe missing {mark!r}"
         for step in range(1, 9):
@@ -1281,6 +1281,15 @@ def inspect_target_image(img_path: Path, cfg: dict) -> dict:
     ram_pe = get_pe("RamPartitionDxe")
     smbios_pe = get_pe("SmBiosTableDxe")
     ll_pe = get_pe("LinuxLoader")
+    if cfg["device"] == "xiaomi-socrates":
+        for mark in (b"Conflicting padded boot footer", b"Non-zero boot extension at 0x%lx",
+                     b"Non-zero padding after vbmeta at 0x%lx",
+                     b"Non-zero padding before vbmeta at 0x%lx",
+                     b"SharedImemBootCfgVal absent, using card info"):
+            assert mark in ll_pe, f"socrates LinuxLoader missing {mark!r}"
+        if cfg["verify"].get("prepi_diagnostics"):
+            for mark in (b"%a [Ex=%x]", b"%a [P=%x V=%x]"):
+                assert mark in ll_pe, f"Missing battery diagnostics {mark!r}"
     pei_pe = get_pei_pe()
     if cfg["verify"].get("prepi_diagnostics", False):
         vector_off = fd_bytes.find(struct.pack("<II", 0xD2800000, 0x140001FF))

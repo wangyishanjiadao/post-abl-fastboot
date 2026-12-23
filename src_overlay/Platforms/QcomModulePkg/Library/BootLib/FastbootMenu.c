@@ -360,6 +360,13 @@ STATIC MENU_MSG_INFO mFastbootCommonMsgInfo[] = {
      NOACTION},
 };
 
+// The host menu simulator has no firmware AutoGen PCD definitions.
+#ifdef _PCD_VALUE_PcdPablPrePiDiagnostics
+#define FB_BATTERY_DIAGNOSTICS FixedPcdGetBool (PcdPablPrePiDiagnostics)
+#else
+#define FB_BATTERY_DIAGNOSTICS FALSE
+#endif
+
 STATIC VOID
 FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
                            IN UINTN MsgSize,
@@ -369,6 +376,7 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
   EFI_CHARGER_EX_PROTOCOL *ChgDetectProtocol = NULL;
   EFI_CHARGER_EX_FLASH_INFO FlashInfo = {0};
   UINT32 BattVoltage = 0;
+  EFI_STATUS PowerStatus = EFI_UNSUPPORTED;
 
   AsciiSPrint (Msg, MsgSize, "%a", PablStr (STR_BATT_UNAVAIL));
   *FgColor = BGR_YELLOW;
@@ -376,12 +384,17 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
   Status = gBS->LocateProtocol (&gChargerExProtocolGuid, NULL,
                                 (VOID **)&ChgDetectProtocol);
   if (EFI_ERROR (Status) || (ChgDetectProtocol == NULL)) {
+    if (FB_BATTERY_DIAGNOSTICS) {
+      AsciiSPrint (Msg, MsgSize, "%a [Ex=%x]", PablStr (STR_BATT_UNAVAIL),
+                   (UINT32)Status);
+    }
     return;
   }
 
   if (ChgDetectProtocol->Revision >= CHARGER_EX_REVISION) {
     Status = ChgDetectProtocol->IsPowerOk (
         EFI_CHARGER_EX_POWER_FLASH_BATTERY_VOLTAGE_TYPE, &FlashInfo);
+    PowerStatus = Status;
     if (!EFI_ERROR (Status)) {
       BOOLEAN IsOk = FlashInfo.bCanFlash &&
                      (FlashInfo.BattCurrVoltage >= FlashInfo.BattRequiredVoltage);
@@ -400,6 +413,9 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
   if (!EFI_ERROR (Status)) {
     AsciiSPrint (Msg, MsgSize, PablStr (STR_BATT_MV_FMT), BattVoltage);
     *FgColor = BGR_WHITE;
+  } else if (FB_BATTERY_DIAGNOSTICS) {
+    AsciiSPrint (Msg, MsgSize, "%a [P=%x V=%x]", PablStr (STR_BATT_UNAVAIL),
+                 (UINT32)PowerStatus, (UINT32)Status);
   }
 }
 

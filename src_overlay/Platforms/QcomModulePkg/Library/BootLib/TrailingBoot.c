@@ -9,6 +9,7 @@
 #include <Library/DebugLib.h>
 #include <Library/LinuxLoaderLib.h>
 #include <Library/MemoryAllocationLib.h>
+#include <Library/PcdLib.h>
 #include <Library/PartitionTableUpdate.h>
 #include <Library/PrintLib.h>
 #include <Library/TrailingBoot.h>
@@ -847,6 +848,7 @@ ValidateAndPlanTrailingBootImage (
   UINT64      PurePayloadEnd = 0;
   UINT32      HeaderVersion = 0;
   UINT64      BadOffset = 0;
+  CONST UINT64 LogicalSize = FixedPcdGet32 (PcdPablPaddedBootImageSize);
 
   if ((ImageData == NULL) || (OutPlan == NULL)) {
     return EFI_INVALID_PARAMETER;
@@ -873,6 +875,32 @@ ValidateAndPlanTrailingBootImage (
   if (ImageSize == PurePayloadEnd) {
     OutPlan->Flags = 0;
     return EFI_SUCCESS;
+  }
+
+  /* A padded slot dump can contain a complete boot image in its first half.
+   * Some transports also copy its footer to the physical end. Require exact
+   * agreement and zero extension, then validate the logical image normally.
+   * OrigPartitionSize records the recoverable logical image, not USB padding.
+   */
+  if ((HeaderVersion == BOOT_HEADER_VERSION_FOUR) &&
+      (LogicalSize >= AVB_FOOTER_SIZE) && (ImageSize == 2ULL * LogicalSize) &&
+      (PurePayloadEnd <= LogicalSize - AVB_FOOTER_SIZE) &&
+      (CompareMem (Data + LogicalSize - AVB_FOOTER_SIZE, AVB_FOOTER_MAGIC, 4) == 0)) {
+    CONST UINT8 *Inner = Data + LogicalSize - AVB_FOOTER_SIZE;
+    CONST UINT8 *Outer = Data + ImageSize - AVB_FOOTER_SIZE;
+    if ((CompareMem (Outer, Inner, AVB_FOOTER_SIZE) != 0) &&
+        FindFirstNonZeroByte (Outer, AVB_FOOTER_SIZE, &BadOffset)) {
+      SetErrMsg (ErrMsg, ErrMsgSize, "Conflicting padded boot footer");
+      return EFI_COMPROMISED_DATA;
+    }
+    if (FindFirstNonZeroByte (Data + LogicalSize,
+                              ImageSize - LogicalSize - AVB_FOOTER_SIZE,
+                              &BadOffset)) {
+      SetErrMsg (ErrMsg, ErrMsgSize, "Non-zero boot extension at 0x%lx",
+                 LogicalSize + BadOffset);
+      return EFI_COMPROMISED_DATA;
+    }
+    ImageSize = LogicalSize;
   }
 
   /* Check AVB footer first so AVB-wrapped images only scan zero padding once. */

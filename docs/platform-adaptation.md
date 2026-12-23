@@ -8,7 +8,7 @@
 
 此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
 
-设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-8] PrePi`，若进入 UFS 诊断驱动，还会显示 `[DIAG-8] UFS trace ready U1-U8`。各标记表示程序到达该处。
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-9] PrePi`，若进入 UFS 诊断驱动，还会显示 `[DIAG-9] UFS trace ready U1-U8`。各标记表示程序到达该处。
 
 | 最后一条标记 | 下一段需要检查的代码 |
 | --- | --- |
@@ -109,6 +109,27 @@ DIAG-8 仅对 socrates 在 DSC、固件卷和 APRIORI 中改用原厂 `Binaries/
 仿真中，DIAG-8 的短按在许可页和 Fastboot 菜单各触发一次确认回调，音量上、音量下和双音量键仍分别发出 `0x01`、`0x02`、`0x17`。测试使用模拟的 UEFI 输入协议并在动作回调入口截停。实机可先选中 `Language: English / 中文`，短按并松开电源键，观察是否只切换一次语言。该项不改变许可决定。温度读数仍固定为 25 °C，仅做有人看管的临时启动测试。
 
 本次 DIAG-8 镜像 SHA-256 为 `a119c0aa89144c127b057d898ab68bcf89ada6d086a1db06b0f72cd22838f3c8`。
+
+### DIAG-9 的 kernel_boot 输入布局
+
+DIAG-8 实机照片已显示中文 Fastboot 主菜单、当前槽位 `_a` 和 16 个 Super 子分区。主机收到设备返回的 `Non-zero padding after vbmeta at 0x5FFFFC0`，说明 Fastboot 命令已到达固件。`CmdFlash` 在 `ValidateAndPlanTrailingBootImage` 失败时直接结束该次请求，尚未调用尾随分区写入函数。主机传输进度不能代表分区写入进度。
+
+所提供的 `boot_a.img` 是 192 MiB 的分区读回文件。前 96 MiB 是完整的 Boot v4 镜像，后 96 MiB 全零。内核对齐后结束于 `0x2D61000`，后接 16 KiB GKI 证书区，VBMeta 位于 `0x2D65000`，长度 `0x380`。唯一的 `AVBf` 位于 `0x5FFFFC0`。在仿真中为这份输入的物理末尾 `0xBFFFFC0` 增加一份相同页脚即可重现上述报错。原始 USB 传输内容未抓取，无法确认额外页脚的来源。
+
+| 输入 | DIAG-9 记录的逻辑镜像长度 |
+| --- | --- |
+| 96 MiB 标准镜像 | 96 MiB |
+| 192 MiB 读回文件，前 96 MiB 含页脚，余下全零 | 96 MiB |
+| 同上，物理末尾再带一份完全相同的 64 字节页脚 | 96 MiB |
+| 192 MiB 标准镜像，只有物理末尾带页脚 | 192 MiB |
+
+`PcdPablPaddedBootImageSize` 默认关闭，仅 socrates 设置为 `0x06000000`。特殊处理仅适用于 v4、总长恰好为配置值两倍、逻辑末端存在 `AVBf` 的输入。固件检查扩展区、页脚一致性和原有的负载边界、VBMeta 范围及填充。压紧后的元数据按逻辑镜像记录 `OrigPartitionSize`，重建不包含传输层额外的零和重复页脚。保留物理备份以供完整恢复。输入布局校验不验证整个系统的 AVB 信任链，也不能证明目标分区前段已安装 PABL-FB。
+
+在有 WSL 构建树和 zlib 开发头文件的环境中运行 `WORK_DIR=/path/to/work python3 scripts/test_trailing_boot_padding.py`，直接编译固件中的校验函数并检查边界条件。测试没有块设备写入接口。
+
+`SharedImemBootCfgVal` 缺失时仅提示一次，仍可通过存储卡信息协议识别存储种类。诊断菜单在电压不可用时显示十六进制状态码，`Ex` 表示查找 ChargerEx 协议，`P` 表示供电检查，`V` 表示读取电压。旧版协议不支持供电检查时 `P=3`。本轮没有修改充电控制或固定的 25 °C 温度读数。
+
+DIAG-9 的 ARM64 校验路径对上述样本的四类输入均得到相同的紧凑负载长度 `0x2D653C0`，损坏的页脚、填充和 VBMeta 魔数均被拒绝。仿真在分区写入前停止，尚无本次固件的真机写入或 Android 启动结论。多次构建使用相同的屏幕标记，测试时需同时记录校验报告中的镜像 SHA-256。
 
 ## 目标硬件与镜像规格
 

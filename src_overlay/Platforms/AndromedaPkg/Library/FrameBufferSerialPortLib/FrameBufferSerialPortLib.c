@@ -735,7 +735,7 @@ DrawDxeTrace (CONST UINT8 *Buffer, UINTN Count, unsigned Scale)
     Label = "[DXE] RETURN\r\n";
   } else if (HasPrefix (Buffer, Count, "Loading driver at 0x")) {
     // Image.c writes the module name and newline as separate fragments.
-    Label = "[DIAG-8] ";
+    Label = "[DIAG-9] ";
   } else if (IsProtocolNotice (Buffer, Count) ||
              HasPrefix (Buffer, Count, "ProtectUefiImageCommon - ") ||
              HasPrefix (Buffer, Count, "ProtectUefiImage - ") ||

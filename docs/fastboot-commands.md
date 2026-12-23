@@ -246,7 +246,7 @@ fastboot getvar primary-boot-os                        # 查询持久化默认�
 - `fetch boot[_a|_b]` 物理语义不变：`fastboot fetch boot` / `boot_a` / `boot_b` 始终导出完整物理 GPT 分区镜像；`fetch raw_boot[_a|_b]` 作为别名与其行为一致。
 - 仅接受未稀疏化的原始 Android Boot Image（v0–v4），拒绝 sparse / meta / UBI 格式镜像（`raw_boot` 除外，其沿用标准整分区刷写路径）。
 - `pabl_fb` 前段严格限制：`ValidateAndPlanFrontPablImage()` 校验有效负载及扇区对齐后尺寸不得超过 `0x7FF000`（保留 `0x7FF000` 元数据块与 `0x800000..` 尾随区不写入），尾部若有多余字节必须全为 `0x00`；多槽位写完后会同步刷新对应槽位 `boot` GPT 启动属性与重试计数，并通过 `INFO Flashed PABL-FB to <slot> (<bytes> B)` 及 `INFO Trailing kernel preserved (<bytes> B)`（当检测到尾随内核保留完整时）回报结果。
-- 严格校验负载边界与尾部填充：若文件大小超出 `PurePayloadEnd`，会优先检测末尾 64 字节 `AVBf` footer 并以 64 字节展开扫描全零填充，确保单遍扫描；发现其他非零字节立即报错拒绝。
+- 固件检查负载边界、末尾 64 字节的 `AVBf` 页脚和零填充，拒绝未识别的非零数据。Redmi K60 Pro 还可识别 [96 MiB 镜像扩展至 192 MiB 的布局](platform-adaptation.md#diag-9-的-kernel_boot-输入布局)。仅允许全零扩展或在扩展区末尾附带逐字节相同的页脚。该规则适用于尾随内核输入，前段 PABL-FB 检查仍然生效。
 - 紧凑型 AVB 元数据保留与硬件 CRC32：对带有 `AVB0` VBMeta 与 `AVBf` footer 的原厂或 Magisk 修补镜像，自动剥离中间数十 MiB 零填充并将约 2.4 KiB 的 `AVB0` VBMeta 与重写偏移后的 `AVBf` 紧凑拼接在 `PurePayloadEnd` 之后（利用 ARMv8 硬件 `crc32x` 指令加速计算有效负载 CRC32，刷写完毕后分条输出不超过 60 字节的 `INFO Flashed <slot> @ 0x... (<bytes> B)` 与 `INFO Kept compact AVB meta (<bytes> B) for KeyMint` 提示，避免 USB Fastboot 64 字节包截断），确保 `ProvisionKeyMintForNoAvb()` 能提供与 `/data` 加密一致的公钥与 VBH；同时清零物理 `boot` 分区末尾扇区以不干扰原厂启动布局。
 - 目标槽位偏移 `0` 必须已存放负载终点不超过 `0x7FF000` 的有效镜像（防止误覆盖尚未刷入 Post-ABL Fastboot 的原厂 `boot` 分区）。
 

@@ -186,14 +186,26 @@ BOOLEAN IsABRetryCountUpdateRequired (VOID)
 
 UINT32 GetBootDeviceType ()
 {
+  STATIC BOOLEAN MissingReported = FALSE;
   UINTN  DataSize = sizeof (BootDeviceType);
   EFI_STATUS Status = EFI_SUCCESS;
+  UINT32 Value = EFI_MAX_FLASH_TYPE;
 
   if (BootDeviceType == EFI_MAX_FLASH_TYPE) {
     Status = gRT->GetVariable (L"SharedImemBootCfgVal",
-               &gQcomTokenSpaceGuid, NULL, &DataSize, &BootDeviceType);
-    if (Status != EFI_SUCCESS) {
-        DEBUG ((EFI_D_ERROR, "Failed to get boot device type, %r\n", Status));
+               &gQcomTokenSpaceGuid, NULL, &DataSize, &Value);
+    if (Status == EFI_SUCCESS && DataSize == sizeof (Value)) {
+      BootDeviceType = Value;
+    } else if (Status == EFI_NOT_FOUND) {
+      // Post-ABL firmware can lack this optional hint. CheckRootDeviceType
+      // still queries the card protocol, and a later variable read can work.
+      if (!MissingReported) {
+        MissingReported = TRUE;
+        DEBUG ((EFI_D_INFO, "SharedImemBootCfgVal absent, using card info\n"));
+      }
+    } else {
+      DEBUG ((EFI_D_ERROR, "Failed to get boot device type, %r (size %u)\n",
+              Status, (UINT32)DataSize));
     }
   }
 
