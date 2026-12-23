@@ -173,7 +173,7 @@ PrePiMain (
   }
 #endif
 #if FixedPcdGetBool (PcdPablPrePiDiagnostics)
-  PREPI_MARK ("[DIAG-2] PrePi");
+  PREPI_MARK ("[DIAG-3] PrePi");
   mPreviousVbar = ArmReadVBar ();
   ArmWriteVBar ((UINTN)PrePiDiagnosticVectors);
   ArmInstructionSynchronizationBarrier ();
@@ -222,6 +222,12 @@ PrePiMain (
 
   // Declare the PI/UEFI memory region
   PREPI_MARK ("[P02] Construct HOB");
+#if FixedPcdGetBool (PcdPablPrePiDiagnostics)
+  // This is unused DXE heap at this point. Drop inherited cache lines before
+  // writing the initial HOBs with the MMU off, never after creating the list.
+  InvalidateDataCacheRange ((VOID *)UefiMemoryBase, MIN (UefiMemorySize, SIZE_64KB));
+  ArmDataSynchronizationBarrier ();
+#endif
   HobList = HobConstructor (
               (VOID *)UefiMemoryBase,
               UefiMemorySize,
@@ -296,6 +302,13 @@ PrePiMain (
   }
   PREPI_MARK ("[P07] Enter PlatformPeim");
   Status = PlatformPeim ();
+#if FixedPcdGetBool (PcdPablPrePiDiagnostics)
+  if (EFI_ERROR (Status)) {
+    CharCount = AsciiSPrint (Buffer, sizeof (Buffer), "[FAIL] PlatformPeim %r\r\n", Status);
+    SerialPortWrite ((UINT8 *)Buffer, CharCount);
+    CpuDeadLoop ();
+  }
+#endif
   ASSERT_EFI_ERROR (Status);
   if (FixedPcdGetBool (PcdPablEarlyVerboseScreenLog)) {
     DEBUG ((EFI_D_INFO, "PrePi: PlatformPeim OK\n"));
