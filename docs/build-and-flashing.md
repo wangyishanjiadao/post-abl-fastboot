@@ -51,6 +51,7 @@ output/
 │   └── product/
 │       └── <soc>/<device>/<variant>/        # 默认 sm8750/lenovo-tb522/nosb_debug/
 │           ├── images/
+│           │   ├── history/                 # 前两个不同版本的镜像
 │           │   └── uefi_tb522_nosb_v4.img
 │           ├── intermediates/
 │           │   ├── SM8750_EFI_TB522_NOSB.fd
@@ -60,6 +61,8 @@ output/
 └── dist/
     └── <soc>/<device>/                      # 执行 package_release.py 后生成的精简发布包
 ```
+
+每个 `<soc>/<device>/<variant>` 保留最近 3 个不同版本的编译镜像。最新镜像沿用固定文件名，前两个版本存放在 `images/history/build-<序号>-<SHA256>.img`，序号越大越新。增量和全量构建均按内容去重，第 4 个不同版本写入后自动删除最旧的归档。轮换仅处理该目录下脚本生成的镜像，不清理手工备份、诊断资料或发布包。历史镜像不附带对应的中间文件和校验报告。
 
 可通过 `scripts/build.sh --device <soc>/<device>` 指定 `config/devices/<soc>/<device>.json` 中的任意设备配置（兼容包装脚本 `scripts/build_pakala.sh` 以及 `BUILD_SOC`、`TARGET_DEVICE`、`BUILD_TARGET`、`BUILD_FLAVOR`、`BUILD_VARIANT`、`BUILD_MODULE`、`GENERATE_UPDATE_JSON`、`BUILD_RM10` 等原有环境变量）：
 

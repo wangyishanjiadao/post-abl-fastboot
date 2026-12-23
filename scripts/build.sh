@@ -480,8 +480,6 @@ rm -f "${OUT_DIR}"/uefi_tb522_nosb_v*.img \
       "${OUT_DIR}/update.json" \
       "${OUT_DIR}/verification_report.json" 2>/dev/null || true
 
-cp -f "${PACKED_IMG}" "${IMAGES_OUT}/${CFG_OUTPUT_IMG}"
-
 if [ "${BUILD_MODULE:-1}" -eq 1 ]; then
     echo "[7/7] Building Android OTA Bridge module (if NDK available)..."
     if [ -n "${NDK_BIN:-}" ] || \
@@ -499,10 +497,19 @@ fi
 GEN_UPDATE_JSON="${GENERATE_UPDATE_JSON:-${CFG_RELEASE_GEN_UPDATE_JSON}}"
 if [ "${GEN_UPDATE_JSON}" -eq 1 ]; then
     echo "[8/8] Generating ${PRODUCT_OUT}/update.json..."
+    MANIFEST_TMP="$(mktemp "${PRODUCT_OUT}/.update.XXXXXXXX")"
+    trap 'rm -f -- "${MANIFEST_TMP}"' EXIT
     python3 "${REPO_WIN}/scripts/generate_update_json.py" \
         --device-spec "${CFG_SOC}/${CFG_DEVICE}" \
-        --pabl-img "${IMAGES_OUT}/${CFG_OUTPUT_IMG}" \
-        --out "${PRODUCT_OUT}/update.json"
+        --pabl-img "${PACKED_IMG}" --pabl-img-name "${CFG_OUTPUT_IMG}" \
+        --out "${MANIFEST_TMP}"
+fi
+
+# Keep the previous image until the module and manifest have built successfully.
+python3 "${SCRIPT_DIR}/publish_image.py" "${PACKED_IMG}" "${IMAGES_OUT}/${CFG_OUTPUT_IMG}"
+if [ "${GEN_UPDATE_JSON}" -eq 1 ]; then
+    mv -f -- "${MANIFEST_TMP}" "${PRODUCT_OUT}/update.json"
+    trap - EXIT
 fi
 
 echo "=== BUILD COMPLETE (${BUILD_SOC}/${TARGET_DEVICE}) ==="
