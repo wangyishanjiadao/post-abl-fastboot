@@ -8,7 +8,7 @@
 
 此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
 
-设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。调试版屏幕以 `[DIAG-3] PrePi` 区分同名构建。各标记通过 `SerialPortWrite` 直接输出，表示程序到达该处。
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。调试版屏幕以 `[DIAG-4] PrePi` 区分同名构建。各标记通过 `SerialPortWrite` 直接输出，表示程序到达该处。
 
 | 最后一条标记 | 下一段需要检查的代码 |
 | --- | --- |
@@ -24,6 +24,10 @@
 | H5、H6、H7 | 写入调度器、SEC DTB 指针，随后确认平台 HOB 已就绪 |
 | P09、P10 | 库构造函数和可选的调度器，禁用多线程时跳过 P10 |
 | P11、P12 | 解压固件卷和移交 DXE Core |
+
+后续真机录像已出现 DXE 调度日志，最后可辨认的模块为 `UFSDxe.efi`。DIAG-3 的初始页表没有映射 UFS 寄存器。DIAG-4 按 [Linux SM8550 设备树](https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/qcom/sm8550.dtsi) 的 `ufs_mem_phy` 与 `ufs_mem_hc` 增加两个独立的设备内存区，分别为 `0x01D80000 + 0x2000` 和 `0x01D84000 + 0x3000`。保留中间两页空洞。尚未确认 DXE 是否另行映射了这些地址，也未确认黑屏根因。
+
+DIAG-4 将诊断字体从 2 倍放大到 4 倍。屏幕省略常规协议安装和镜像地址消息，原始字节流仍送入内存环形日志。驱动名来自加载器的文件名片段，部分镜像只提供 GUID。状态码 `V03040002` 显示为 `[DXE] BEGIN`，`V03040003` 显示为 `[DXE] RETURN`。后者说明驱动入口已返回，返回值可能是错误。观察青色线条上方的新日志，屏幕循环写入时下方会保留上一轮内容。
 
 DIAG-2 真机日志已到达 P07，原厂调度器和 SEC DTB 接口地址分别为 `0xA703A948` 和 `0xA703A0C8`。接下来的 FV2 搜索依赖每项的长度推进。DIAG-3 在写入初始 HOB 前对尚未使用的 DXE 堆首 64 KiB 执行缓存失效操作。平台代码按堆范围和原始链尾检查每条记录，避免零长度导致遍历无法前进。若出现 `[HOB] bad record`，请记录地址、类型和长度。错误路径会输出 `[FAIL] PlatformPeim` 并停止，避免将损坏的链表传入 DXE。实机是否存在缓存或记录损坏仍待验证。
 

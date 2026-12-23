@@ -18,6 +18,13 @@
 
 #include <Library/FrameBufferSerialPortLib.h>
 
+// The host UI simulator uses runtime PCD shims instead of an EDK2 AutoGen.h.
+#ifdef _PCD_VALUE_PcdPablPrePiDiagnostics
+#define FB_DXE_TRACE FixedPcdGetBool (PcdPablPrePiDiagnostics)
+#else
+#define FB_DXE_TRACE 0
+#endif
+
 #define MU_RING_LOG_MAGIC      0x474C554DU
 #define MU_PREV_RING_LOG_MAGIC 0x474F4C50U /* 'PLOG' */
 #define MU_RING_LOG_SEALED_MAGIC 0x444C534DU /* 'MSLD' */
@@ -77,7 +84,11 @@ STATIC
 unsigned
 GetFbScaleFactor(void)
 {
+#if FB_DXE_TRACE
+  return 4U;
+#else
   return (gWidth >= 2560) ? 3U : 2U;
+#endif
 }
 
 STATIC
@@ -680,6 +691,70 @@ MuRingLogWrite(IN CONST UINT8 *Buffer, IN UINTN NumberOfBytes)
   }
 }
 
+#if FB_DXE_TRACE
+// SerialPortWrite accepts unterminated fragments. Compare only within the
+// supplied byte count, and preserve the complete stream in both ring logs.
+STATIC BOOLEAN
+HasPrefix (CONST UINT8 *Buffer, UINTN Count, CONST CHAR8 *Prefix)
+{
+  while (*Prefix != 0) {
+    if (Count == 0 || *Buffer++ != (UINT8)*Prefix++) {
+      return FALSE;
+    }
+    Count--;
+  }
+  return TRUE;
+}
+
+// Suppress only the routine "%g %p" message. Keep invalid handles and
+// protocol installation failures on the screen, even for short addresses.
+STATIC BOOLEAN
+IsProtocolNotice (CONST UINT8 *Buffer, UINTN Count)
+{
+  STATIC CONST CHAR8 Prefix[] = "InstallProtocolInterface: ";
+  UINTN Index = sizeof (Prefix) - 1;
+  if (!HasPrefix (Buffer, Count, Prefix) || Count <= Index + 37 ||
+      Buffer[Index + 8] != '-' || Buffer[Index + 36] != ' ') {
+    return FALSE;
+  }
+  for (Index += 37; Index < Count; Index++) {
+    if (Buffer[Index] == ' ') {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+STATIC VOID
+DrawDxeTrace (CONST UINT8 *Buffer, UINTN Count, unsigned Scale)
+{
+  CONST CHAR8 *Label = NULL;
+  if (HasPrefix (Buffer, Count, "PROGRESS CODE: V03040002 ")) {
+    Label = "[DXE] BEGIN\r\n";
+  } else if (HasPrefix (Buffer, Count, "PROGRESS CODE: V03040003 ")) {
+    Label = "[DXE] RETURN\r\n";
+  } else if (HasPrefix (Buffer, Count, "Loading driver at 0x")) {
+    // Image.c writes the module name and newline as separate fragments.
+    Label = "[DIAG-4] ";
+  } else if (IsProtocolNotice (Buffer, Count) ||
+             HasPrefix (Buffer, Count, "ProtectUefiImageCommon - ") ||
+             HasPrefix (Buffer, Count, "ProtectUefiImage - ") ||
+             HasPrefix (Buffer, Count, "  - 0x")) {
+    return;
+  }
+  if (Label != NULL) {
+    while (*Label != 0) {
+      FbConPutCharWithFactor (*Label++, FBCON_COMMON_MSG, Scale);
+    }
+  } else {
+    while (Count > 0) {
+      FbConPutCharWithFactor (*Buffer++, FBCON_COMMON_MSG, Scale);
+      Count--;
+    }
+  }
+}
+#endif
+
 UINTN
 EFIAPI
 SerialPortWrite(IN UINT8 *Buffer, IN UINTN NumberOfBytes)
@@ -703,9 +778,13 @@ SerialPortWrite(IN UINT8 *Buffer, IN UINTN NumberOfBytes)
   MuRingLogWrite(Buffer, NumberOfBytes);
 
   if (!IsScreenLogDisabled()) {
+#if FB_DXE_TRACE
+    DrawDxeTrace (Buffer, NumberOfBytes, ScaleFactor);
+#else
     while (Buffer < Final) {
       FbConPutCharWithFactor(*Buffer++, FBCON_COMMON_MSG, ScaleFactor);
     }
+#endif
   } else {
     while (Buffer < Final) {
       char c = (char)*Buffer++;

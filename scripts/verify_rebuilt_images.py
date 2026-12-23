@@ -374,7 +374,9 @@ def verify_universal_core(
         f"{img_path.name}: PeiUniCore missing ABL FDT handoff log string"
     )
     if vcfg.get("prepi_diagnostics", False):
-        markers = [b"[DIAG-3]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
+        markers = [b"[DIAG-4]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
+        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-4] "):
+            assert mark in dxe_pe, f"{img_path.name}: missing DXE trace {mark!r}"
         if cfg["soc"] == "sm8550":
             markers.extend(f"[H{i}]".encode("ascii") for i in range(1, 8))
             markers.extend([b"[HOB] bad record", b"[FAIL] PlatformPeim"])
