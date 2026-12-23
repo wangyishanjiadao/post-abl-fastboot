@@ -1,22 +1,22 @@
 {
   "STR_MENU_START": {
-    "en": "START",
-    "zh": "启动系统",
+    "en": "START, slowpoke~",
+    "zh": "启动系统啦，杂鱼~",
     "max_cols": 22
   },
   "STR_MENU_REBOOT_SUBMENU": {
-    "en": "Reboot >",
-    "zh": "重启选项 >",
+    "en": "Reboot again? >",
+    "zh": "又要重启呀？ >",
     "max_cols": 22
   },
   "STR_MENU_RPMB_SUBMENU": {
     "en": "RPMB Operations >",
-    "zh": "RPMB 操作 >",
+    "zh": "RPMB 操作，别乱按 >",
     "max_cols": 22
   },
   "STR_MENU_TOGGLE_PRIMARY_OS": {
     "en": "Toggle Primary Boot OS",
-    "zh": "切换默认启动系统",
+    "zh": "切换默认启动系统啦",
     "max_cols": 22
   },
   "STR_MENU_TOGGLE_LANG": {
@@ -45,8 +45,8 @@
     "max_cols": 22
   },
   "STR_MENU_REBOOT_PABL_FB": {
-    "en": "Reboot > PABL-FB",
-    "zh": "重启 > PABL-FB",
+    "en": "Reboot > PABL-FB again",
+    "zh": "重启 > 又来 PABL-FB",
     "max_cols": 22
   },
   "STR_MENU_REBOOT_BOOTLOADER": {
@@ -65,8 +65,8 @@
     "max_cols": 22
   },
   "STR_MENU_REBOOT_ANDROID": {
-    "en": "Reboot > Android",
-    "zh": "重启 > Android",
+    "en": "Reboot > Android~",
+    "zh": "重启 > 去找 Android~",
     "max_cols": 22
   },
   "STR_MENU_REBOOT_ESP": {
@@ -80,13 +80,13 @@
     "max_cols": 22
   },
   "STR_MENU_REBOOT_POWEROFF": {
-    "en": "Reboot > Power Off",
-    "zh": "重启 > 关机",
+    "en": "Reboot > Power Off~",
+    "zh": "重启 > 关机睡觉啦",
     "max_cols": 22
   },
   "STR_MENU_REBOOT_BACK": {
-    "en": "Reboot > Back",
-    "zh": "重启 > 返回",
+    "en": "Reboot > Back so soon?",
+    "zh": "重启 > 这就返回啦？",
     "max_cols": 22
   },
   "STR_MENU_RPMB_RESET_ROLLBACK": {
@@ -130,8 +130,8 @@
     "max_cols": 22
   },
   "STR_MENU_RPMB_BACK": {
-    "en": "RPMB > Back",
-    "zh": "RPMB > 返回",
+    "en": "RPMB > Back we go~",
+    "zh": "RPMB > 乖，返回啦~",
     "max_cols": 22
   },
   "STR_FB_BANNER_FMT": {
@@ -139,20 +139,20 @@
     "zh": "Post-ABL Fastboot (PABL-FB) 适配 %a | 作者 扫月饼 (gemini gpt6.3Astra)"
   },
   "STR_FB_KEY_HINT": {
-    "en": "\nVolume up/down to browse menu, Power to select\n",
-    "zh": "\n音量加/减键浏览菜单，电源键确认选择\n"
+    "en": "\nVol +/- to move, Power to pick. Got it?\n",
+    "zh": "\n只教一次哦~ 音量键选，电源键确认\n"
   },
   "STR_FB_PROJECT_CREDIT": {
     "en": "zako Mooncake Custom Roast Project by kp",
     "zh": "zako月饼羞辱定制项目 by kp"
   },
   "STR_INFO_TITLE": {
-    "en": "Device Info",
-    "zh": "设备信息"
+    "en": "Device Info | Did your homework for you~",
+    "zh": "设备信息 | 哼，还得我帮你查~"
   },
   "STR_INFO_PRODUCT_FMT": {
-    "en": "Product Name - %a",
-    "zh": "产品代号 - %a"
+    "en": "Product Name - %a. Got that?",
+    "zh": "产品代号 - %a，记住没？"
   },
   "STR_INFO_VARIANT_FMT": {
     "en": "Variant - %a %a",
@@ -163,8 +163,8 @@
     "zh": "PABL-FB 版本 - %a"
   },
   "STR_INFO_VERSION_UPD_FMT": {
-    "en": "PABL-FB Version - %a [Update: %a (#%u)]",
-    "zh": "PABL-FB 版本 - %a [有更新: %a (#%u)]"
+    "en": "PABL-FB Version - %a [Psst! New: %a (#%u)]",
+    "zh": "PABL-FB 版本 - %a [偷偷告诉你，新版 %a (#%u)]"
   },
   "STR_INFO_SECURE_BOOT_FMT": {
     "en": "Secure Boot - %a",
@@ -191,8 +191,8 @@
     "zh": "已锁定"
   },
   "STR_INFO_CURRENT_SLOT_FMT": {
-    "en": "Current Slot - %a",
-    "zh": "当前槽位 - %a"
+    "en": "Current Slot - %a. Eyes here!",
+    "zh": "当前槽位 - %a，别看错啦~"
   },
   "STR_INFO_NON_AB": {
     "en": "non-AB",
@@ -323,28 +323,28 @@
     "zh": "Super 分区 - 不可用"
   },
   "STR_SUPER_HEALTHY_VAB_FMT": {
-    "en": "Super Partition - healthy (%a, %u parts, vab=%a)",
-    "zh": "Super 分区 - 正常 (%a, %u 个子分区, vab=%a)"
+    "en": "Super Partition - healthy (%a, %u parts, vab=%a)~",
+    "zh": "Super 分区 - 正常哦 (%a, %u 个子分区, vab=%a)"
   },
   "STR_SUPER_HEALTHY_FMT": {
-    "en": "Super Partition - healthy (%a, %u parts)",
-    "zh": "Super 分区 - 正常 (%a, %u 个子分区)"
+    "en": "Super Partition - healthy (%a, %u parts)~",
+    "zh": "Super 分区 - 正常啦 (%a, %u 个子分区)"
   },
   "STR_SUPER_UNHEALTHY_FMT": {
     "en": "Super Partition - UNHEALTHY (%a)",
     "zh": "Super 分区 - 异常 (%a)"
   },
   "STR_BATT_UNAVAIL": {
-    "en": "Battery Voltage - unavailable",
-    "zh": "电池电压 - 不可用"
+    "en": "Battery Voltage - no reading, hmph!",
+    "zh": "电池电压 - 哼，读不到啦"
   },
   "STR_BATT_FLASH_FMT": {
     "en": "Battery Voltage - %u mV (Critical: %u mV, %a)",
     "zh": "电池电压 - %u mV (最低阈值: %u mV, %a)"
   },
   "STR_BATT_OK": {
-    "en": "OK",
-    "zh": "正常"
+    "en": "OK~",
+    "zh": "正常啦"
   },
   "STR_BATT_LOW_WARN": {
     "en": "LOW, use EDL or leave Stock Fastboot/PABL-FB mode immediately",
@@ -355,8 +355,8 @@
     "zh": "电池电压 - %u mV"
   },
   "STR_LATE_NIGHT_TIP_FMT": {
-    "en": "Late-night Tip (%02u:%02u) - Avoid flashing between 00:00 and 06:00!",
-    "zh": "深夜提示 (%02u:%02u) - 00:00 至 06:00 期间请谨慎刷机！"
+    "en": "%02u:%02u and still up? Go to bed, silly~ Avoid flashing between 00:00 and 06:00!",
+    "zh": "都 %02u:%02u 啦，杂鱼还不睡？00:00 到 06:00 别刷机哦！"
   },
   "STR_OEM_BUILD_DISPLAY_ID_FMT": {
     "en": "Build Display ID - %a",
@@ -419,16 +419,16 @@
     "zh": "不可用"
   },
   "STR_BOOT_UPD_BANNER_FMT": {
-    "en": "PABL-FB update available: %a (#%u)",
-    "zh": "发现 PABL-FB 新版本: %a (#%u)"
+    "en": "Psst! PABL-FB update available: %a (#%u)",
+    "zh": "嘻嘻，PABL-FB 出新版啦~ %a (#%u)"
   },
   "STR_BOOT_UPD_BANNER_DBG_FMT": {
-    "en": "PABL-FB update available: %a (#%u) [Y=%u%%]",
-    "zh": "发现 PABL-FB 新版本: %a (#%u) [Y=%u%%]"
+    "en": "Psst! PABL-FB update available: %a (#%u) [Y=%u%%]",
+    "zh": "嘻嘻，PABL-FB 出新版啦~ %a (#%u) [Y=%u%%]"
   },
   "STR_BOOT_EXECUTING_BANNER": {
-    "en": "PABL-FB Executing - Press Power + Vol- to force reset if the screen freezes for 30s+",
-    "zh": "PABL-FB 正在运行 - 若卡屏超过 30 秒，请长按电源键 + 音量减强制重启"
+    "en": "PABL-FB is running. Impatient, huh? Frozen for 30s+? Hold Power + Vol- to force reset.",
+    "zh": "PABL-FB 跑着呢，别催~ 卡屏超过 30 秒请长按电源键 + 音量减强制重启"
   },
   "STR_UNLOCK_P1": {
     "en": "\n\nBy unlocking the bootloader, you will be able to install custom operating system on this phone. A custom OS is not subject to the same level of testing as the original OS, and can cause your phone and installed applications to stop working properly.\n",
@@ -443,8 +443,8 @@
     "zh": "为防止他人未经授权访问您的个人数据，解锁 Bootloader 将会清除设备上的所有个人数据。\n"
   },
   "STR_UNLOCK_P4": {
-    "en": "\nPress the Volume keys to select whether to unlock the bootloader, then the Power Button to continue.\n\n",
-    "zh": "\n请按音量键选择是否解锁 Bootloader，然后按电源键确认继续。\n\n"
+    "en": "\nRead that twice, okay? Use Volume to choose whether to unlock the bootloader, then Power to confirm.\n\n",
+    "zh": "\n看清楚再按哦。用音量键选择是否解锁 Bootloader，按电源键确认。\n\n"
   },
   "STR_UNLOCK_OPT_NO": {
     "en": "DO NOT UNLOCK THE BOOTLOADER",
@@ -463,8 +463,8 @@
     "zh": "\n为防止他人未经授权访问您的个人数据，回锁 Bootloader 将会清除设备上的所有个人数据。\n"
   },
   "STR_LOCK_P3": {
-    "en": "\nPress the Volume keys to select whether to lock the bootloader, then the power button to continue.\n\n",
-    "zh": "\n请按音量键选择是否回锁 Bootloader，然后按电源键确认继续。\n\n"
+    "en": "\nNo rushing. Use Volume to choose whether to lock the bootloader, then Power to confirm.\n\n",
+    "zh": "\n别手快哦。用音量键选择是否回锁 Bootloader，按电源键确认。\n\n"
   },
   "STR_LOCK_OPT_NO": {
     "en": "DO NOT LOCK THE BOOTLOADER",
@@ -507,8 +507,8 @@
     "zh": "\n在写入新的防回滚索引前，设备的防回滚保护将会减弱。确认后设备将直接返回 Fastboot 菜单，不会自动重启。\n"
   },
   "STR_RPMB_RESET_P3": {
-    "en": "\nPress the Volume keys to select whether to reset rollback indices, then the Power Button to continue.\n\n",
-    "zh": "\n请按音量键选择是否清除防回滚索引，然后按电源键确认继续。\n\n"
+    "en": "\nDouble-check, okay? Use Volume to choose whether to reset rollback indices, then Power to confirm.\n\n",
+    "zh": "\n再看一遍哦。用音量键选择是否清除防回滚索引，按电源键确认。\n\n"
   },
   "STR_RPMB_RESET_NO": {
     "en": "DO NOT RESET ROLLBACK INDEX",
@@ -527,8 +527,8 @@
     "zh": "\n更改 RPMB 区域会立即生效，并影响分区域固件校验。确认后设备将直接返回 Fastboot 菜单，不会自动重启。\n"
   },
   "STR_RPMB_REGION_P3": {
-    "en": "\nPress the Volume keys to select whether to toggle the RPMB region, then the Power Button to continue.\n\n",
-    "zh": "\n请按音量键选择是否切换 RPMB 区域，然后按电源键确认继续。\n\n"
+    "en": "\nGot the right region? Use Volume to choose whether to switch the RPMB region, then Power to confirm.\n\n",
+    "zh": "\n区域看准了没？用音量键选择是否切换 RPMB 区域，按电源键确认。\n\n"
   },
   "STR_RPMB_REGION_NO": {
     "en": "DO NOT TOGGLE RPMB REGION",
@@ -559,8 +559,8 @@
     "zh": "\n警告：在 GREEN 与 ORANGE KeyMint 凭据之间切换后，基于原模式加密的 /data 将无法解密！请提前备份重要数据。确认后直接返回 Fastboot 菜单，不会自动重启。\n"
   },
   "STR_VBMODE_CONFIRM_P3": {
-    "en": "\nPress the Volume keys to select whether to apply this mode change, then the Power Button to continue.\n\n",
-    "zh": "\n请按音量键选择是否应用此模式变更，然后按电源键确认继续。\n\n"
+    "en": "\nBacked up yet? Use Volume to choose whether to apply this mode change, then Power to confirm.\n\n",
+    "zh": "\n备份好了没？用音量键选择是否应用此模式变更，按电源键确认。\n\n"
   },
   "STR_VBMODE_CONFIRM_NO": {
     "en": "DO NOT CHANGE MODE",
@@ -615,12 +615,12 @@
     "zh": "ID: %a\n"
   },
   "STR_VB_OPT_TITLE": {
-    "en": "Options menu:\n",
-    "zh": "选项菜单：\n"
+    "en": "Options | Your move, slowpoke~\n",
+    "zh": "选项菜单 | 轮到你选啦~\n"
   },
   "STR_VB_OPT_HINT": {
-    "en": "\nPress volume key to select, and press power key to select\n\n",
-    "zh": "\n请按音量键选择，按电源键确认\n\n"
+    "en": "\nVolume to choose, Power to confirm. Easy, huh?\n\n",
+    "zh": "\n音量键选择，电源键确认。很简单吧？\n\n"
   },
   "STR_VB_OPT_POWEROFF": {
     "en": "Power off",
@@ -639,8 +639,8 @@
     "zh": "Fastboot"
   },
   "STR_VB_OPT_BACK": {
-    "en": "Back to previous page",
-    "zh": "返回上一页"
+    "en": "Back a page, huh?",
+    "zh": "返回上一页啦~"
   },
   "STR_MENU_DECLINED_REBOOT": {
     "en": "Reboot / Re-read Terms",
@@ -670,8 +670,8 @@
     "zh": "\n仅限个人非商业自用，禁止二次打包或分发预编译产物。继续使用即表示同意完整 LICENSE 条款并自担刷机风险；如不同意本许可协议，可选择不同意并进入恢复原厂模式卸载。\n"
   },
   "STR_TERMS_HINT": {
-    "en": "\nUse Volume keys to select, Power key to confirm (Agree unlocks after 10s):\n",
-    "zh": "\n请按音量键选择，按电源键确认（同意条款需等待 10 秒倒计时）：\n"
+    "en": "\nNo skipping ahead~ Volume to choose, Power to confirm. Agree unlocks after 10s.\n",
+    "zh": "\n不许跳着看哦~ 音量键选择，电源键确认。等 10 秒才能选同意。\n"
   },
   "STR_TERMS_OPT_DECLINE": {
     "en": "Do not agree (Stock Restore Mode)",
@@ -702,7 +702,7 @@
     "zh": "恢复顺序说明 (GREEN/已锁定设备): 请先刷入 partition:4 (及原厂 abl/xbl)，最后再刷入 raw_boot 后重启。若先刷 raw_boot 并重启，将失去 PABL-FB 而 vbmeta_a 尚未恢复，可能导致无法开机。\n"
   },
   "STR_DECLINED_VOLATILE_NOTE": {
-    "en": "This choice is temporary. You can review the terms again at any time or after rebooting.\n\n",
-    "zh": "此选择不会永久锁定设备，可随时选择「立即重新阅读条款」或重启后再决定。\n\n"
+    "en": "Relax, silly~ This choice is temporary. You can review the terms now or after rebooting.\n\n",
+    "zh": "别紧张啦~ 这次选择不会永久锁定设备，随时可以重新阅读条款，重启后再决定也行。\n\n"
   }
 }
