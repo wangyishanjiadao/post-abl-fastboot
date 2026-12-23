@@ -2,7 +2,27 @@
 
 [返回 README](../README.md)
 
-本文档记录 Lenovo Legion Tab Y900 13"（`TB522FU` / `mojito`）在 Qualcomm SM8750（`Pakala`）平台上的硬件规格、内存布局、帧缓冲显示与 Post-ABL DXE 驱动兼容性补丁细节。
+本文档记录 Redmi K60 Pro 的早期启动诊断，以及 Lenovo Legion Tab Y900 13"（`TB522FU` / `mojito`）在 Qualcomm SM8750（`Pakala`）平台上的内存布局、帧缓冲显示与 Post-ABL DXE 驱动兼容性补丁细节。
+
+## Redmi K60 Pro 早期启动诊断（socrates / SM8550）
+
+此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
+
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。调试版屏幕以 `[DIAG-2] PrePi` 区分同名构建。各标记通过 `SerialPortWrite` 直接输出，表示程序到达该处。
+
+| 最后一条标记 | 下一段需要检查的代码 |
+| --- | --- |
+| P01 | 调试代理和定时器 |
+| P02 | 构造首个 HOB，写入 DXE Heap |
+| P03 | 设置 HOB 指针并回读指针和内存边界 |
+| P04 | 输出 MemoryPeim 入口的 INFO 日志 |
+| P05 | 创建内存描述符、建立页表并启用 MMU |
+| P06 | MMU 已开启，继续构造 FDT、栈、CPU 和性能 HOB |
+| P07、P08 | 进入和返回 PlatformPeim |
+| P09、P10 | 库构造函数和可选的调度器，禁用多线程时跳过 P10 |
+| P11、P12 | 解压固件卷和移交 DXE Core |
+
+诊断版在 PrePi 主核临时使用位于可执行 FD 内的异常向量。发生异常时，记录异常级别、向量槽、ESR、ELR、FAR 和 LR，然后停止。FAR 是否有效取决于异常类型。若栈、取指或屏幕写入已失效，异常信息可能无法显示。进入 DXE 加载流程前恢复原向量。请保留同一次构建的 FD 和 `ArmPlatformPrePiUniCore.map` 供定位。只做临时启动测试，拍下完整屏幕和最后一条标记。当前移植版充电驱动的温度读数固定，测试期间避免长时间接电或无人看管。
 
 ## 目标硬件与镜像规格
 

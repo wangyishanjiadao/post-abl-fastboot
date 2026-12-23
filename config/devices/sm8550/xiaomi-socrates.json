@@ -163,7 +163,18 @@
         ]
       ]
     },
+    "prepi_diagnostics": true,
     "memory_map_checks": [
+      {
+        "name": "USB",
+        "addr": "0x0A600000",
+        "length": "0x00200000"
+      },
+      {
+        "name": "AOSS",
+        "addr": "0x0B000000",
+        "length": "0x04000000"
+      },
       {
         "name": "FD Reserved I",
         "addr": "0xA7000000",

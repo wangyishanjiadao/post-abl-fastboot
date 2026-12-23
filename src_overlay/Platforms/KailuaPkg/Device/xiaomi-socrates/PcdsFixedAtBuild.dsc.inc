@@ -11,6 +11,7 @@
 
   # Bring-up diagnostic: keep PrePi/DXE logs visible on screen (disable silent boot)
   gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|TRUE
+  gAndromedaPkgTokenSpaceGuid.PcdPablPrePiDiagnostics|TRUE
 
   # Redmi K60 Pro (socrates) supports NO_AVB (has vbmeta_a/b, no pvmfw, no dataext)
   gQcomTokenSpaceGuid.PcdPablNoAvbSupported|TRUE

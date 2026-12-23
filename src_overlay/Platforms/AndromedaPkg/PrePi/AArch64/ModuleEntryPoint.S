@@ -194,3 +194,36 @@ _SecondaryEnableCache:
 .align 3
 _NeverReturn:
   b _NeverReturn
+
+#if FixedPcdGetBool(PcdPablPrePiDiagnostics)
+  .ltorg
+  // Keep the temporary vectors in the executable FD, including across MMU enable.
+  .balign 2048
+  .globl ASM_PFX(PrePiDiagnosticVectors)
+ASM_PFX(PrePiDiagnosticVectors):
+  .set slot, 0
+  .rept 16
+    mov x0, #slot
+    b .LReportPrePiFault
+    .space 120
+    .set slot, slot + 1
+  .endr
+.LReportPrePiFault:
+  msr daifset, #0xf
+  mrs x1, CurrentEL
+  lsr x1, x1, #2
+  cmp x1, #2
+  b.eq .LPrePiEl2
+  mrs x2, esr_el1
+  mrs x3, elr_el1
+  mrs x4, far_el1
+  b .LPrePiReport
+.LPrePiEl2:
+  mrs x2, esr_el2
+  mrs x3, elr_el2
+  mrs x4, far_el2
+.LPrePiReport:
+  mov x5, x30
+  bl ASM_PFX(PrePiReportFault)
+  b _NeverReturn
+#endif

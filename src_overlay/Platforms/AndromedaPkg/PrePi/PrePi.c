@@ -42,6 +42,37 @@
 UINT64  mSystemMemoryEnd = FixedPcdGet64 (PcdSystemMemoryBase) +
                            FixedPcdGet64 (PcdSystemMemorySize) - 1;
 
+#if FixedPcdGetBool (PcdPablPrePiDiagnostics)
+extern VOID PrePiDiagnosticVectors (VOID);
+STATIC UINTN mPreviousVbar;
+
+// Literal writes work before HOB creation and do not depend on DEBUG_INFO.
+#define PREPI_MARK(Text)  SerialPortWrite ((UINT8 *)(Text "\r\n"), sizeof (Text "\r\n") - 1)
+
+VOID
+PrePiReportFault (
+  UINTN Slot, UINTN El, UINT64 Esr, UINT64 Elr, UINT64 Far, UINT64 Lr
+  )
+{
+  CHAR8 Buffer[160];
+  UINTN Length;
+
+  // Avoid recursive reporting if the framebuffer itself is inaccessible.
+  ArmWriteVBar (mPreviousVbar);
+  ArmInstructionSynchronizationBarrier ();
+  PREPI_MARK ("[FAULT] PrePi");
+  Length = AsciiSPrint (
+             Buffer, sizeof (Buffer),
+             "EL%u slot=%u ESR=%016lx\r\nELR=%016lx FAR=%016lx\r\nLR=%016lx\r\n",
+             (UINT32)El, (UINT32)Slot, Esr, Elr, Far, Lr
+             );
+  SerialPortWrite ((UINT8 *)Buffer, Length);
+  CpuDeadLoop ();
+}
+#else
+#define PREPI_MARK(Text)  do { } while (0)
+#endif
+
 ////////////////////////////////////////////
 // Patch: call lk scheduler related function.
 extern VOID _ModuleEntryPoint(VOID);
@@ -141,6 +172,12 @@ PrePiMain (
     FbConInitSilentBoot ();
   }
 #endif
+#if FixedPcdGetBool (PcdPablPrePiDiagnostics)
+  PREPI_MARK ("[DIAG-2] PrePi");
+  mPreviousVbar = ArmReadVBar ();
+  ArmWriteVBar ((UINTN)PrePiDiagnosticVectors);
+  ArmInstructionSynchronizationBarrier ();
+#endif
   CharCount = AsciiSPrint (
                 Buffer,
                 sizeof (Buffer),
@@ -179,23 +216,43 @@ PrePiMain (
 
 
   // Initialize the Debug Agent for Source Level Debugging
+  PREPI_MARK ("[P01] Debug agent");
   InitializeDebugAgent (DEBUG_AGENT_INIT_POSTMEM_SEC, NULL, NULL);
   SaveAndSetDebugTimerInterrupt (TRUE);
 
   // Declare the PI/UEFI memory region
+  PREPI_MARK ("[P02] Construct HOB");
   HobList = HobConstructor (
               (VOID *)UefiMemoryBase,
               UefiMemorySize,
               (VOID *)UefiMemoryBase,
               (VOID *)StacksBase // The top of the UEFI Memory is reserved for the stacks
               );
+  PREPI_MARK ("[P03] Set HOB pointer");
   PrePeiSetHobList (HobList);
+#if FixedPcdGetBool (PcdPablPrePiDiagnostics)
+  if ((PrePeiGetHobList () != HobList) ||
+      (HobList->EfiMemoryBottom != UefiMemoryBase) ||
+      (HobList->EfiMemoryTop != UefiMemoryBase + UefiMemorySize)) {
+    PREPI_MARK ("[FAIL] HOB readback");
+    CpuDeadLoop ();
+  }
+#endif
 
   // Initialize MMU and Memory HOBs (Resource Descriptor HOBs)
+  PREPI_MARK ("[P04] HOB OK, debug print");
   if (FixedPcdGetBool (PcdPablEarlyVerboseScreenLog)) {
     DEBUG ((EFI_D_INFO, "PrePi: enter MemoryPeim (base=0x%lx size=0x%lx)\n", (UINT64)UefiMemoryBase, (UINT64)UefiMemorySize));
   }
+  PREPI_MARK ("[P05] Enter MemoryPeim");
   Status = MemoryPeim (UefiMemoryBase, UefiMemorySize);
+#if FixedPcdGetBool (PcdPablPrePiDiagnostics)
+  if (EFI_ERROR (Status) || !ArmMmuEnabled ()) {
+    PREPI_MARK ("[FAIL] MemoryPeim or MMU off");
+    CpuDeadLoop ();
+  }
+#endif
+  PREPI_MARK ("[P06] MMU on");
   ASSERT_EFI_ERROR (Status);
   if (FixedPcdGetBool (PcdPablEarlyVerboseScreenLog)) {
     DEBUG ((EFI_D_INFO, "PrePi: MemoryPeim OK\n"));
@@ -237,12 +294,14 @@ PrePiMain (
   if (FixedPcdGetBool (PcdPablEarlyVerboseScreenLog)) {
     DEBUG ((EFI_D_INFO, "PrePi: enter PlatformPeim\n"));
   }
+  PREPI_MARK ("[P07] Enter PlatformPeim");
   Status = PlatformPeim ();
   ASSERT_EFI_ERROR (Status);
   if (FixedPcdGetBool (PcdPablEarlyVerboseScreenLog)) {
     DEBUG ((EFI_D_INFO, "PrePi: PlatformPeim OK\n"));
   }
 
+  PREPI_MARK ("[P08] PlatformPeim returned");
   DxeSettings =
       (DXE_MEMORY_PROTECTION_SETTINGS)DXE_MEMORY_PROTECTION_SETTINGS_OFF;
   MmSettings =
@@ -258,6 +317,7 @@ PrePiMain (
   PERF_START (NULL, "PEI", NULL, StartTimeStamp);
 
   // SEC phase needs to run library constructors by hand.
+  PREPI_MARK ("[P09] Constructors");
   ProcessLibraryConstructorList ();
 /////////////////////////////////////////////
 // Patch: call lk scheduler related function.
@@ -269,6 +329,7 @@ PrePiMain (
     SchedulerBooted = TRUE;
     // Backup Service Table
     PeiServiceTablePtr = (VOID *)ArmReadTpidrurw();
+    PREPI_MARK ("[P10] Start scheduler");
     StartUpScheduler(PeiContinueBoot, &_ModuleEntryPoint);
   }
 
@@ -286,10 +347,16 @@ PeiContinueBoot(VOID* ARGS)
 //
 /////////////////////////////////////////////
   // Assume the FV that contains the SEC (our code) also contains a compressed FV.
+  PREPI_MARK ("[P11] Decompress FV");
   Status = DecompressFirstFv ();
   ASSERT_EFI_ERROR (Status);
 
   // Load the DXE Core and transfer control to it
+  PREPI_MARK ("[P12] Load DXE Core");
+#if FixedPcdGetBool (PcdPablPrePiDiagnostics)
+  ArmWriteVBar (mPreviousVbar);
+  ArmInstructionSynchronizationBarrier ();
+#endif
   Status = LoadDxeCoreFromFv (NULL, 0);
   ASSERT_EFI_ERROR (Status);
 }

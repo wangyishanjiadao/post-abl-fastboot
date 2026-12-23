@@ -104,6 +104,7 @@
   gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard
   gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogTimeoutMs
   gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog
+  gAndromedaPkgTokenSpaceGuid.PcdPablPrePiDiagnostics
 
 [Pcd]
   gArmTokenSpaceGuid.PcdSystemMemoryBase

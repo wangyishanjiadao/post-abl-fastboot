@@ -373,6 +373,26 @@ def verify_universal_core(
     assert b"PrePi: ABL FDT handoff" in pei_pe, (
         f"{img_path.name}: PeiUniCore missing ABL FDT handoff log string"
     )
+    if vcfg.get("prepi_diagnostics", False):
+        markers = [b"[DIAG-2]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
+        markers.extend(f"[P{i:02d}]".encode("ascii") for i in range(1, 13))
+        missing = [mark for mark in markers if mark not in pei_pe]
+        assert not missing, f"{img_path.name}: missing PrePi diagnostics {missing}"
+        # Each 128-byte AArch64 slot starts with MOV X0, #slot and branches
+        # to the common handler immediately following the 2 KiB table.
+        slots = [struct.pack("<II", 0xD2800000 | (i << 5),
+                             0x14000000 | ((2048 - i * 128 - 4) // 4))
+                 for i in range(16)]
+        off = pei_pe.find(slots[0])
+        assert off >= 0 and all(pei_pe.startswith(ins, off + 128 * i)
+                                for i, ins in enumerate(slots)), (
+            f"{img_path.name}: incomplete PrePi exception vectors"
+        )
+    if cfg["device"] == "xiaomi-socrates":
+        assert b"USB_SS\0" not in pei_pe and b"AOP_SS_MSG_RAM\0" not in pei_pe
+        assert not check_mem_pair(pei_pe, 0x0A000000, 0x01000000), (
+            f"{img_path.name}: duplicate broad USB mapping"
+        )
     abl_hob_guid_bytes = uuid.UUID("6f8e2c41-9b3a-4d7e-a51c-824f913b70e4").bytes_le
     assert abl_hob_guid_bytes in pei_pe, (
         f"{img_path.name}: PeiUniCore missing gPablAblFdtHobGuid"
@@ -1177,6 +1197,11 @@ def inspect_target_image(img_path: Path, cfg: dict) -> dict:
     smbios_pe = get_pe("SmBiosTableDxe")
     ll_pe = get_pe("LinuxLoader")
     pei_pe = get_pei_pe()
+    if cfg["verify"].get("prepi_diagnostics", False):
+        vector_off = fd_bytes.find(struct.pack("<II", 0xD2800000, 0x140001FF))
+        assert vector_off >= 0 and vector_off % 2048 == 0, (
+            f"{img_path.name}: missing or misaligned PrePi exception table in FD"
+        )
     cpudxe_pe = get_pe_by_guid("b8d9777e-d72a-451f-9bdb-bafb52a68415")
     dxe_pe = get_pe("DxeCore")
 
