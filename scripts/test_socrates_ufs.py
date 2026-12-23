@@ -164,6 +164,9 @@ class UfsWarmStart(unittest.TestCase):
         self.cpu.mem_write(imem + 0x50, struct.pack("<I", 8))
         self.cpu.mem_map(0x1FC8000, 0x1000)
         self.pointer(BS + 0x808, BS + 0x900)
+        # HWIO returns the subregion address, not the parent window base.
+        subregions = {b"+UFS_MEM_UFS": 0x1D84000, b"+UFS_MEM_ICE": 0x1D88000}
+        requests = []
         starts = []
 
         def platform(cpu, pc, size, context):
@@ -176,7 +179,9 @@ class UfsWarmStart(unittest.TestCase):
                 else:
                     result = (1 << 63) | 14
             elif pc == BS + 0x900:
-                self.pointer(cpu.reg_read(UC_ARM64_REG_X2), 0x1D80000)
+                key = bytes(cpu.mem_read(x1, 32)).split(b"\0", 1)[0]
+                requests.append(key)
+                self.pointer(cpu.reg_read(UC_ARM64_REG_X2), subregions[key])
             elif pc == BASE + 0xD2EC:
                 starts.append(bytes(cpu.mem_read(x1, 6)))
             cpu.reg_write(UC_ARM64_REG_X0, result)
@@ -189,6 +194,7 @@ class UfsWarmStart(unittest.TestCase):
                    BASE + 0xC21C, BASE + 0xC350, BASE + 0xBD98):
             self.cpu.hook_add(UC_HOOK_CODE, platform, begin=pc, end=pc)
         self.run_to(0x388C, BASE + 0x96A8)
+        self.assertEqual(requests, list(subregions))
         self.assertEqual(self.steps, list(range(1, 9)))
         self.assertEqual(starts, [bytes.fromhex("1b0000001000")] * 2)
 

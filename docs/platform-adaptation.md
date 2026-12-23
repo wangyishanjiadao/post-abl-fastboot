@@ -8,7 +8,7 @@
 
 此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
 
-设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-6] PrePi` 和 `[DIAG-6] UFS trace ready U1-U8`。各标记表示程序到达该处。
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-7] PrePi`，若进入 UFS 诊断驱动，还会显示 `[DIAG-7] UFS trace ready U1-U8`。各标记表示程序到达该处。
 
 | 最后一条标记 | 下一段需要检查的代码 |
 | --- | --- |
@@ -72,6 +72,31 @@ DIAG-6 增加一页 `UFS GCC` 设备内存映射（`0x00177000 + 0x1000`）。�
 仅临时启动并全程看管。充电驱动的 `BATT_THERM` 仍固定为 25 °C。拍摄青线前的最后几行，记录最后一个 U 标记、采样值和黑屏时间。若出现 `[UFS] entry returned`，继续记录下一驱动和是否出现菜单。入口返回本身无法确认已枚举存储。
 
 补丁的汇编源见 [UfsWarm.S](../src_overlay/Platforms/KailuaPkg/Device/xiaomi-socrates/UfsTraceDxe/UfsWarm.S)。它按 RVA 排列，空洞不能写回驱动。构建直接使用已修改的 `UFSDxe.efi`。[设备配置](../config/devices/sm8550/xiaomi-socrates.json)列出待校验的字节区间，校验脚本另核对整份驱动的 SHA-256。安装 `pefile` 和 `unicorn` 的主机可在仓库根目录运行 `python scripts/test_socrates_ufs.py`。仿真执行驱动指令，模拟寄存器、时钟协议等外部服务，无法验证真实供电、DMA、存储读写或 USB 枚举。
+
+### DIAG-7 的时钟与 UFS 映射
+
+DIAG-6 实机录像在约 4.94 秒时已出现以下错误，10.78 秒仍能看到断言，10.82 秒画面已黑。视频结束前没有再次出现开机画面。青线下方是回卷前的旧日志。本次尚未到达 UFS 驱动。
+
+```text
+[DIAG-6] ClockDxe.efi
+[DXE] BEGIN
+Failed to map PhysicalAddr:0x100000, size:0x200000, SetMemorySpaceAttributes
+...
+Clock_InitBases failed.
+...
+ASSERT DebugLib.c +78: Format != ((void *) 0)
+```
+
+原厂 `HWIODxeDriver` 按 `DALSys` 表中的父区域请求映射。`DALSys` 先检查起始地址的 GCD 描述符。起点未映射时，驱动尝试注册整个区域，若中间已有一页被占用，DXE Core 会拒绝添加。起点属于 MMIO 时，驱动直接复用该地址，不逐页检查其余范围。映射错误消息是多个失败分支共用的，单凭末尾的 `SetMemorySpaceAttributes` 无法断定哪次调用失败。
+
+| 原厂区域 | 地址区间（不含末地址） | DIAG-6 的局部映射及影响 |
+| --- | --- | --- |
+| `CLK_CTL` | `[0x00100000, 0x00300000)` | `0x00177000` 的 4 KiB 页与整段申请冲突，仿真可复现同一组地址、长度和时钟失败返回值。 |
+| `UFS_MEM_UFS_2LANE_G5_REGS` | `[0x01D80000, 0x01DA0000)` | 起点已被 PHY 占用。仿真中 UFS 和 ICE 子区域查询都返回地址，但 `0x01D88000` 未映射。未确认这是否造成 DIAG-5 黑屏。 |
+
+DIAG-7 删除这两段范围内的三条 PrePi 描述符，由 DXE 动态注册。保留 DIAG-6 的 UFS 兼容性补丁和 U1–U8 标记。镜像校验检查驱动顺序、原厂父区域记录和完整的 PrePi 地址区间。构建后可运行 `python scripts/test_socrates_hwio.py`，使用 `pefile` 和 `unicorn` 执行镜像中实际的 `Clock_InitBases`、HWIO 及 DALSys 映射代码。GCD、内存分配和日志由测试模拟。DIAG-7 在仿真中成功解析全部 7 个时钟基址，仍需实机确认。
+
+本轮 DIAG-7 镜像 SHA-256 为 `30f626570e21360d55ed6519bb6d8c77bff300d3d94945840ffd333b8a087888`。临时启动时先检查 `ClockDxe.efi` 对应的 `[DXE] RETURN` 和后续驱动名，再记录最后一条 UFS 标记或新的错误行。温度读数仍固定为 25 °C，测试期间需有人看管。
 
 ## 目标硬件与镜像规格
 

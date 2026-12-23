@@ -219,6 +219,55 @@ def check_mem_pair(pe: bytes, addr: int, length: int) -> bool:
     return struct.pack("<QQ", addr, length) in pe
 
 
+def socrates_prepi_regions(pei: bytes) -> list[tuple[str, int, int]]:
+    """Read the socrates PrePi descriptor array as half-open ranges."""
+    # ARM_MEMORY_REGION_DESCRIPTOR_EX on this build: name, base, length,
+    # five 32-bit attributes and tail padding. Include every descriptor,
+    # even if the map entry has been renamed or moved within a window.
+    record = struct.Struct("<32sQQ24x")
+    first = struct.pack("<32sQ", b"NOMAP", 0x80000000)
+    assert pei.count(first) == 1, "Cannot identify socrates PrePi memory map"
+    regions = []
+    for offset in range(pei.index(first), len(pei) - record.size + 1, record.size):
+        raw_name, start, length = record.unpack_from(pei, offset)
+        name = raw_name.split(b"\0", 1)[0].decode("ascii")
+        if name == "Terminator":
+            assert start == length == 0, "Invalid socrates memory map terminator"
+            break
+        assert name and length, "Malformed socrates PrePi memory descriptor"
+        regions.append((name, start, start + length))
+    else:
+        raise AssertionError("Unterminated socrates PrePi memory map")
+    assert any(name == "APSS_HM" for name, _, _ in regions), "Incomplete socrates MMIO table"
+    return regions
+
+
+def check_socrates_hwio(pei: bytes, dal: bytes, windows: list[dict]) -> dict:
+    """Check DALSys parent windows against the actual PrePi descriptor array."""
+    regions = socrates_prepi_regions(pei)
+    results = {}
+    for window in windows:
+        name = window["name"]
+        base = device_config.parse_int(window["addr"])
+        size = device_config.parse_int(window["length"])
+        # The packaged DALSys PE has identical RVAs and file offsets.
+        # The parent record holds a name pointer, PA, size and VA.
+        name_rva = dal.find(name.encode("ascii") + b"\0")
+        assert name_rva >= 0 and struct.pack("<QQQQ", name_rva, base, size, base) in dal, (
+            f"DALSys {name} parent window does not match the device profile"
+        )
+        for label, start, end in regions:
+            assert end <= base or start >= base + size, (
+                f"PrePi {label} [{start:#x}, {end:#x}) overlaps dynamic HWIO "
+                f"{name} [{base:#x}, {base+size:#x})"
+            )
+        results[name] = True
+    assert {"CLK_CTL", "UFS_MEM_UFS_2LANE_G5_REGS"} <= results.keys(), (
+        "Missing socrates clock or UFS dynamic HWIO check"
+    )
+    return results
+
+
 def raw_to_rva_pe(pe: bytes, raw_off: int) -> int:
     e_lfanew = struct.unpack_from("<I", pe, 0x3C)[0]
     nsec = struct.unpack_from("<H", pe, e_lfanew + 6)[0]
@@ -374,8 +423,8 @@ def verify_universal_core(
         f"{img_path.name}: PeiUniCore missing ABL FDT handoff log string"
     )
     if vcfg.get("prepi_diagnostics", False):
-        markers = [b"[DIAG-6]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
-        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-6] "):
+        markers = [b"[DIAG-7]", b"[FAULT] PrePi", b"ESR=", b"ELR=", b"FAR="]
+        for mark in (b"[DXE] BEGIN", b"[DXE] RETURN", b"[DIAG-7] "):
             assert mark in dxe_pe, f"{img_path.name}: missing DXE trace {mark!r}"
         if cfg["soc"] == "sm8550":
             markers.extend(f"[H{i}]".encode("ascii") for i in range(1, 8))
@@ -1204,7 +1253,7 @@ def inspect_target_image(img_path: Path, cfg: dict) -> dict:
             "UFSDxe changed. Revalidate UfsTraceDxe host offsets before sampling."
         )
         trace = get_pe("UfsTraceDxe")
-        for mark in (b"[DIAG-6] UFS trace ready U1-U8", b"[UFS] armed 10ms",
+        for mark in (b"[DIAG-7] UFS trace ready U1-U8", b"[UFS] armed 10ms",
                      b"[UFS] periodic timer unavailable", b"UIC=", b"[UFS] entry returned"):
             assert mark in trace, f"UfsTraceDxe missing {mark!r}"
         for step in range(1, 9):
@@ -1317,6 +1366,9 @@ def inspect_target_image(img_path: Path, cfg: dict) -> dict:
         )
 
     mem_checks = {}
+    if cfg["device"] == "xiaomi-socrates":
+        hwio = check_socrates_hwio(pei_pe, get_pe("DALSys"), vcfg["dynamic_hwio_windows"])
+        mem_checks.update({f"Dynamic HWIO {name}": ok for name, ok in hwio.items()})
     for region in vcfg.get("memory_map_checks") or []:
         r_name = region["name"]
         r_addr = device_config.parse_int(region["addr"])
