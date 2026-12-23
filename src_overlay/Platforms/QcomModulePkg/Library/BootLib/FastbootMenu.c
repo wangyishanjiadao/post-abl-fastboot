@@ -1088,10 +1088,9 @@ FastbootMenuShowScreen (OPTION_MENU_INFO *OptionMenuInfo,
                    sizeof (mFastbootDeclinedMsgInfo[0].Msg) - 1U);
     mFastbootDeclinedMsgInfo[0].FgColor = BGR_WHITE;
 
-    AsciiStrnCpyS (mFastbootDeclinedMsgInfo[1].Msg,
-                   sizeof (mFastbootDeclinedMsgInfo[1].Msg),
-                   PablStr (STR_FB_KEY_HINT),
-                   sizeof (mFastbootDeclinedMsgInfo[1].Msg) - 1U);
+    AsciiSPrint (mFastbootDeclinedMsgInfo[1].Msg,
+                 sizeof (mFastbootDeclinedMsgInfo[1].Msg),
+                 "%a\n", PablStr (STR_FB_KEY_HINT));
     mFastbootDeclinedMsgInfo[1].FgColor = BGR_WHITE;
 
     AsciiSPrint (mFastbootDeclinedMsgInfo[2].Msg,
@@ -1182,6 +1181,9 @@ FastbootMenuShowScreen (OPTION_MENU_INFO *OptionMenuInfo,
         AsciiStrCatS (mFastbootCommonMsgInfo[i].Msg,
                       sizeof (mFastbootCommonMsgInfo[i].Msg),
                       PablStr (STR_FB_KEY_HINT));
+        AsciiStrCatS (mFastbootCommonMsgInfo[i].Msg,
+                      sizeof (mFastbootCommonMsgInfo[i].Msg),
+                      PablStr (STR_FB_PROJECT_CREDIT));
       }
       break;
     case 1:
