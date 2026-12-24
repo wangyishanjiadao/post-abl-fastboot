@@ -131,6 +131,8 @@ found at
 #include "FastbootCmds.h"
 #include "FastbootMain.h"
 #include <Library/FastbootMenu.h>
+#include <Library/PmicFgVoltage.h>
+#include <Protocol/EFIChargerEx.h>
 #include <Library/SuperPartition.h>
 #include <Library/TrailingBoot.h>
 #include "LinuxLoaderLib.h"
@@ -174,6 +176,8 @@ STATIC CHAR8 StrSerialNum[MAX_RSP_SIZE];
 STATIC CHAR8 FullProduct[MAX_RSP_SIZE];
 STATIC CHAR8 StrVariant[MAX_RSP_SIZE];
 STATIC CHAR8 StrBatteryVoltage[MAX_RSP_SIZE];
+STATIC CHAR8 StrBatteryOcv[MAX_RSP_SIZE];
+STATIC CHAR8 StrBatterySource[MAX_RSP_SIZE];
 STATIC CHAR8 StrBatterySocOk[MAX_RSP_SIZE];
 STATIC CHAR8 ChargeScreenEnable[MAX_RSP_SIZE];
 STATIC CHAR8 OffModeCharge[MAX_RSP_SIZE];
@@ -3858,16 +3862,49 @@ CmdContinue (IN CONST CHAR8 *Arg, IN VOID *Data, IN UINT32 Size)
   FastbootFail ("Primary Boot OS is Post-ABL Fastboot");
 }
 
-STATIC VOID UpdateGetVarVariable (VOID)
+STATIC VOID UpdateBatteryVariables (VOID)
 {
   BOOLEAN BatterySocOk = FALSE;
   UINT32 BatteryVoltage = 0;
 
   BatterySocOk = TargetBatterySocOk (&BatteryVoltage);
+  // Keep the existing flash decision independent of optional telemetry.
+  if (FixedPcdGetBool (PcdPablPmicFg10019)) {
+    UINT32 PowerOnMv = 0;
+    CONST CHAR8 *Source = "charger-ex";
+    // IsPowerOk may be unsupported even if GetBatteryVoltage works.
+    // Follow the menu's precedence without changing TargetBatterySocOk.
+    if (BatteryVoltage == 0) {
+      EFI_CHARGER_EX_PROTOCOL *Charger = NULL;
+      UINT32 DirectMv = 0;
+      if (!EFI_ERROR (gBS->LocateProtocol (&gChargerExProtocolGuid, NULL,
+                                           (VOID **)&Charger)) &&
+          Charger != NULL && Charger->GetBatteryVoltage != NULL &&
+          !EFI_ERROR (Charger->GetBatteryVoltage (&DirectMv))) {
+        BatteryVoltage = DirectMv;
+      }
+    }
+    if (BatteryVoltage == 0) {
+      ReadPmicFgVoltage (&BatteryVoltage, &PowerOnMv);
+      Source = BatteryVoltage != 0 ? "pmic-fg" :
+               (PowerOnMv != 0 ? "pon-ocv-only" : "unavailable");
+    }
+    AsciiSPrint (StrBatteryOcv, sizeof (StrBatteryOcv), "%u", PowerOnMv);
+    AsciiSPrint (StrBatterySource, sizeof (StrBatterySource), "%a", Source);
+  }
   AsciiSPrint (StrBatteryVoltage, sizeof (StrBatteryVoltage), "%d",
                BatteryVoltage);
   AsciiSPrint (StrBatterySocOk, sizeof (StrBatterySocOk), "%a",
                BatterySocOk ? "yes" : "no");
+}
+
+STATIC VOID UpdateGetVarVariable (CONST CHAR8 *Arg)
+{
+  // Avoid a fuel-gauge transaction for every unrelated host query.
+  if (!FixedPcdGetBool (PcdPablPmicFg10019) ||
+      AsciiStrCmp (Arg, "all") == 0 || AsciiStrnCmp (Arg, "battery-", 8) == 0) {
+    UpdateBatteryVariables ();
+  }
   AsciiSPrint (ChargeScreenEnable, sizeof (ChargeScreenEnable), "%d",
                IsChargingScreenEnable ());
   AsciiSPrint (OffModeCharge, sizeof (OffModeCharge), "%d",
@@ -3959,7 +3996,7 @@ CmdGetVar (CONST CHAR8 *Arg, VOID *Data, UINT32 Size)
   CHAR8 CurrentSlotAsc[MAX_SLOT_SUFFIX_SZ];
   CHAR8 DynSizeResp[MAX_RSP_SIZE];
 
-  UpdateGetVarVariable ();
+  UpdateGetVarVariable (Arg);
 
   if (!(AsciiStrCmp ("all", Arg))) {
     CmdGetVarAll ();
@@ -6921,8 +6958,6 @@ FastbootCommandSetup (IN VOID *Base, IN UINT64 Size)
   EFI_STATUS Status;
   CHAR8 HWPlatformBuf[MAX_RSP_SIZE] = "\0";
   CHAR8 DeviceType[MAX_RSP_SIZE] = "\0";
-  BOOLEAN BatterySocOk = FALSE;
-  UINT32 BatteryVoltage = 0;
   UINT32 PartitionCount = 0;
   BOOLEAN MultiSlotBoot = PartitionHasMultiSlot ((CONST CHAR16 *)L"boot");
   MemCardType Type = UNKNOWN;
@@ -7125,12 +7160,12 @@ FastbootCommandSetup (IN VOID *Base, IN UINT64 Size)
   FastbootPublishVar ("version-baseband", DevInfoPtr->radio_version);
   FastbootPublishVar ("pabl-fb-version", PABL_FB_VERSION_NAME);
   FastbootPublishVar ("pabl-fb-version-code", PABL_FB_VERSION_CODE_STR);
-  BatterySocOk = TargetBatterySocOk (&BatteryVoltage);
-  AsciiSPrint (StrBatteryVoltage, sizeof (StrBatteryVoltage), "%d",
-               BatteryVoltage);
+  UpdateBatteryVariables ();
   FastbootPublishVar ("battery-voltage", StrBatteryVoltage);
-  AsciiSPrint (StrBatterySocOk, sizeof (StrBatterySocOk), "%a",
-               BatterySocOk ? "yes" : "no");
+  if (FixedPcdGetBool (PcdPablPmicFg10019)) {
+    FastbootPublishVar ("battery-voltage-source", StrBatterySource);
+    FastbootPublishVar ("battery-ocv", StrBatteryOcv);
+  }
   FastbootPublishVar ("battery-soc-ok", StrBatterySocOk);
   AsciiSPrint (ChargeScreenEnable, sizeof (ChargeScreenEnable), "%d",
                IsChargingScreenEnable ());

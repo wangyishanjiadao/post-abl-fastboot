@@ -191,7 +191,8 @@ Fastboot APP 支持直接通过 UEFI 平台特定复位流程暖重启进入高�
 - `Battery Voltage - <value>`：通过 `gChargerExProtocolGuid` 读取当前电池电压与刷机安全阈值（支持在 Fastboot 主循环空载阶段每 30 秒自动检测并在数值或颜色变化时原地无闪烁刷新，避免驱动调试日志刷屏，且与底部 1/3 日志窗口之间保留清晰间距）：
   - 若支持 `EFI_CHARGER_EX_PROTOCOL.IsPowerOk`：显示 `Battery Voltage - <curr> mV (Critical: <req> mV, OK~)`（绿色）或 `Battery Voltage - <curr> mV (Critical: <req> mV, LOW, use EDL or leave Stock Fastboot/PABL-FB mode immediately)`（红色）。
   - 若回退至 `GetBatteryVoltage`：显示 `Battery Voltage - <curr> mV`（白色）。
-  - 若协议不可用或读取失败：显示 `Battery Voltage - no reading, hmph!`（黄色）；`TargetBatterySocOk()` 在遇到读错时会记录告警并放行刷入，避免因只读传感器读错意外阻断 Fastboot 刷机恢复。
+  - socrates 在 ChargerEx 未取得电压时还会查询[原厂电量计](platform-adaptation.md#diag-10-的电池电压)。黄色的 `[PON OCV]` 表示开机快照，不能反映当前电压。
+  - 所有可用来源均读取失败时显示 `Battery Voltage - no reading, hmph!`（黄色）。`TargetBatterySocOk()` 可能在协议不支持时放行，因此 `battery-soc-ok=yes` 无法保证读数有效。
 - `<HH>:<MM> and still up? Go to bed, silly~ ...`（仅当有效 RTC 锚点与 PMIC RTC 推算出的本地时间处于 `00:00` 至 `05:59` 时动态追加）：位于 `Battery Voltage -` 行下方，以亮蓝色提示用户避免在深夜疲劳时段刷机，并在每 30 秒刷新周期内动态更新或跨过 `06:00` 时自动隐藏；未写入锚点或硬件 RTC 归零时静默跳过。
 
 > [!CAUTION]

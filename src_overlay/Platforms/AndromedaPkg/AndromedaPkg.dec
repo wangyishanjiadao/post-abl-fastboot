@@ -148,3 +148,6 @@
   # Logical boot image size for devices with a double-size physical slot.
   # Zero disables recognition of an intermediate, zero-extended AVB footer.
   gAndromedaPkgTokenSpaceGuid.PcdPablPaddedBootImageSize|0|UINT32|0x00000a60c
+
+  # Read-only telemetry fallback for the verified socrates PMIC FG ABI.
+  gAndromedaPkgTokenSpaceGuid.PcdPablPmicFg10019|FALSE|BOOLEAN|0x00000a60d

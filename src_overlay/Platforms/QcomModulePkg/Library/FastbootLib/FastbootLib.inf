@@ -109,6 +109,7 @@
   PablI18nLib
 
 [Protocols]
+  gChargerExProtocolGuid
   gEfiSimpleTextInProtocolGuid
   gEfiSimpleTextOutProtocolGuid
   gEfiBlockIoProtocolGuid
@@ -145,5 +146,6 @@
   gQcomTokenSpaceGuid.PcdPablNoAvbSupported
   gQcomTokenSpaceGuid.PcdPablDeclinedRestoreTargets
   gAndromedaPkgTokenSpaceGuid.PcdABLProduct
+  gAndromedaPkgTokenSpaceGuid.PcdPablPmicFg10019
   gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard
   gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogTimeoutMs

@@ -8,7 +8,7 @@
 
 此移植处于真机验证阶段。原厂 `uefi.elf` 内的 `uefiplat.cfg` 指定 DXE Heap 从 `0xBAB00000` 到 `0xC7CC0000`（不含末地址）。移植版保留这个范围和独立的 UEFI FD。寄存器区只保留原厂的 PERIPH_SS、USB 和 AOSS 各一份，AOSS 已覆盖 AOP 消息区。
 
-设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-9] PrePi`，若进入 UFS 诊断驱动，还会显示 `[DIAG-9] UFS trace ready U1-U8`。各标记表示程序到达该处。
+设备配置启用 `PcdPablPrePiDiagnostics` 和 `PcdPablEarlyVerboseScreenLog`，校验配置为 `verify.prepi_diagnostics`。第一项默认关闭。当前诊断版显示 `[DIAG-10] PrePi`，若进入 UFS 诊断驱动，还会显示 `[DIAG-10] UFS trace ready U1-U8`。各标记表示程序到达该处。
 
 | 最后一条标记 | 下一段需要检查的代码 |
 | --- | --- |
@@ -130,6 +130,24 @@ DIAG-8 实机照片已显示中文 Fastboot 主菜单、当前槽位 `_a` 和 16
 `SharedImemBootCfgVal` 缺失时仅提示一次，仍可通过存储卡信息协议识别存储种类。诊断菜单在电压不可用时显示十六进制状态码，`Ex` 表示查找 ChargerEx 协议，`P` 表示供电检查，`V` 表示读取电压。旧版协议不支持供电检查时 `P=3`。本轮没有修改充电控制或固定的 25 °C 温度读数。
 
 DIAG-9 的 ARM64 校验路径对上述样本的四类输入均得到相同的紧凑负载长度 `0x2D653C0`，损坏的页脚、填充和 VBMeta 魔数均被拒绝。仿真在分区写入前停止，尚无本次固件的真机写入或 Android 启动结论。多次构建使用相同的屏幕标记，测试时需同时记录校验报告中的镜像 SHA-256。
+
+### DIAG-10 的电池电压
+
+DIAG-9 实机显示 `[P=3 V=3]`。这表示 ChargerEx 供电检查和电压读取均返回 `EFI_UNSUPPORTED`，具体是哪项平台检查失败仍待实机确认。DIAG-10 优先使用 ChargerEx 提供的有效电压。在未取得读数时，socrates 通过 `PcdPablPmicFg10019` 启用[原厂电量计读取](../src_overlay/Platforms/QcomModulePkg/Library/BootLib/PmicFgVoltage.c)，其他机型默认关闭。
+
+该接口依据 socrates 的 `PmicDxe` 核对。协议 GUID 为 `9aed0312-724a-4209-8620-f93de0bbd8fb`，修订号为 `0x10019`。协议表位于 RVA `0x34BD0`，偏移 `0x18` 的电池状态函数位于 `0x21440`。固件检查修订号和方法相对位置，构建校验核对整份 PMIC 驱动的哈希。更换原厂固件需重新验证接口。
+
+状态结构中偏移 `+8` 是 VBATT 读数，偏移 `+16` 是开机开路电压。这个特定版本的驱动会合并电流和电压的错误码，只有电压转换成功才写入 VBATT。每次调用前清零整个结构，独立判断各字段。VBATT 取值范围为 2000–5000 mV。开机开路电压仅取大于 3000 且不超过 5000 mV 的值，排除原厂的 3000 mV 保底值。范围用于过滤无效数据，不表示允许刷写。
+
+| 菜单与查询结果 | 含义 |
+| --- | --- |
+| 普通 mV 值，来源为 `charger-ex` 或 `pmic-fg` | 当前查询取得电压读数。菜单空闲时约每 30 秒刷新。 |
+| `[PON OCV]`，来源为 `pon-ocv-only` | 仅有开机时的开路电压，`battery-ocv` 返回该快照，`battery-voltage` 返回 0。 |
+| `unavailable`，带 `[FG=...]` | 没有可用读数。`E` 表示未找到协议，`3` 表示不支持，`7` 表示设备错误或没有有效样本。 |
+
+通过 [Fastboot 变量](fastboot-commands.md) 查询 `battery-voltage-source`、`battery-voltage` 和 `battery-ocv`。这些查询不修改充电参数或 `TargetBatterySocOk` 的判定。电池温度仍固定为 25 °C，测试时需有人看管。
+
+设置 `LINUX_LOADER_MAP` 为同一批次的 `LinuxLoader.map`，运行 `python scripts/test_socrates_battery.py`。仿真使用镜像中的 LinuxLoader、ChargerEx 和 PMIC 电量计代码，模拟 ADC、SPMI 和电流输入。实际电压及刷新仍需实机核对。
 
 ## 目标硬件与镜像规格
 

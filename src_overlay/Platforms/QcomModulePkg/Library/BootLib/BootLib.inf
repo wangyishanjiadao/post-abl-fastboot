@@ -32,6 +32,7 @@
 	MenuKeysDetection.c
 	UnlockMenu.c
 	FastbootMenu.c
+	PmicFgVoltage.c
 	VerifiedBootMenu.c
 	PartitionTableUpdate.c
 	DeviceInfo.c
@@ -160,6 +161,7 @@
 	gAndromedaPkgTokenSpaceGuid.PcdABLProduct
 	gAndromedaPkgTokenSpaceGuid.PcdPablPaddedBootImageSize
 	gAndromedaPkgTokenSpaceGuid.PcdPablPrePiDiagnostics
+	gAndromedaPkgTokenSpaceGuid.PcdPablPmicFg10019
 	gAndromedaPkgTokenSpaceGuid.PcdSmbiosSystemModel
 	gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard
 	gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogTimeoutMs

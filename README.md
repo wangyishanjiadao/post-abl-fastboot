@@ -58,7 +58,7 @@
 - [新设备适配完整指南](docs/adaptation/new-device-guide.md)：从原厂固件解包、内存对齐、DXE 补丁逆向、声明式建档到 OTA 空洞映射的完整移植步骤。
 - [联想（Lenovo）设备适配速查](docs/adaptation/lenovo.md)：涵盖已验证的 TB522FU 与 TB710FU 等机型的能力开关差异、联想 DXE 补丁经验与 OTA 布局说明。
 - [小米（Xiaomi）设备适配速查](docs/adaptation/xiaomi.md)：Xiaomi 15 Pro（`haotian`）、Xiaomi 15（`dada`）与 Xiaomi 12S（`mayfly`）的硬件规格、内存隔离、Post-ABL DXE 补丁与试机清单。
-- [平台底层适配参考](docs/platform-adaptation.md) 包含 Redmi K60 Pro（socrates）PrePi 诊断标记说明、高通平台内存布局与帧缓冲日志。
+- [平台底层适配参考](docs/platform-adaptation.md) 包含 Redmi K60 Pro（socrates）的启动诊断和电池电压读数说明、高通平台内存布局与帧缓冲日志。
 
 ## 快速开始
 

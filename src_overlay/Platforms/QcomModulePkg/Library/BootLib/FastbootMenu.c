@@ -78,6 +78,7 @@
 #include <Library/MenuKeysDetection.h>
 #include <Library/PartitionTableUpdate.h>
 #include <Library/PrintLib.h>
+#include <Library/PmicFgVoltage.h>
 #include <Library/SuperPartition.h>
 #include <Library/TrailingBoot.h>
 #include <Library/LinuxLoaderLib.h>
@@ -367,6 +368,12 @@ STATIC MENU_MSG_INFO mFastbootCommonMsgInfo[] = {
 #define FB_BATTERY_DIAGNOSTICS FALSE
 #endif
 
+#ifdef _PCD_VALUE_PcdPablPmicFg10019
+#define FB_FG_FALLBACK FixedPcdGetBool (PcdPablPmicFg10019)
+#else
+#define FB_FG_FALLBACK FALSE
+#endif
+
 STATIC VOID
 FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
                            IN UINTN MsgSize,
@@ -376,7 +383,9 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
   EFI_CHARGER_EX_PROTOCOL *ChgDetectProtocol = NULL;
   EFI_CHARGER_EX_FLASH_INFO FlashInfo = {0};
   UINT32 BattVoltage = 0;
+  UINT32 PowerOnMv = 0;
   EFI_STATUS PowerStatus = EFI_UNSUPPORTED;
+  EFI_STATUS GaugeStatus;
 
   AsciiSPrint (Msg, MsgSize, "%a", PablStr (STR_BATT_UNAVAIL));
   *FgColor = BGR_YELLOW;
@@ -388,14 +397,14 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
       AsciiSPrint (Msg, MsgSize, "%a [Ex=%x]", PablStr (STR_BATT_UNAVAIL),
                    (UINT32)Status);
     }
-    return;
+    goto Fallback;
   }
 
   if (ChgDetectProtocol->Revision >= CHARGER_EX_REVISION) {
     Status = ChgDetectProtocol->IsPowerOk (
         EFI_CHARGER_EX_POWER_FLASH_BATTERY_VOLTAGE_TYPE, &FlashInfo);
     PowerStatus = Status;
-    if (!EFI_ERROR (Status)) {
+    if (!EFI_ERROR (Status) && (!FB_FG_FALLBACK || FlashInfo.BattCurrVoltage != 0)) {
       BOOLEAN IsOk = FlashInfo.bCanFlash &&
                      (FlashInfo.BattCurrVoltage >= FlashInfo.BattRequiredVoltage);
       AsciiSPrint (
@@ -409,13 +418,33 @@ FormatFastbootBatteryInfo (OUT CHAR8 *Msg,
     }
   }
 
-  Status = ChgDetectProtocol->GetBatteryVoltage (&BattVoltage);
-  if (!EFI_ERROR (Status)) {
+  Status = ChgDetectProtocol->GetBatteryVoltage != NULL
+             ? ChgDetectProtocol->GetBatteryVoltage (&BattVoltage)
+             : EFI_UNSUPPORTED;
+  if (!EFI_ERROR (Status) && (!FB_FG_FALLBACK || BattVoltage != 0)) {
     AsciiSPrint (Msg, MsgSize, PablStr (STR_BATT_MV_FMT), BattVoltage);
     *FgColor = BGR_WHITE;
+    return;
   } else if (FB_BATTERY_DIAGNOSTICS) {
     AsciiSPrint (Msg, MsgSize, "%a [P=%x V=%x]", PablStr (STR_BATT_UNAVAIL),
                  (UINT32)PowerStatus, (UINT32)Status);
+  }
+
+Fallback:
+  if (!FB_FG_FALLBACK) {
+    return;
+  }
+  GaugeStatus = ReadPmicFgVoltage (&BattVoltage, &PowerOnMv);
+  if (!EFI_ERROR (GaugeStatus)) {
+    AsciiSPrint (Msg, MsgSize, PablStr (STR_BATT_MV_FMT), BattVoltage);
+    *FgColor = BGR_WHITE;
+  } else if (PowerOnMv != 0) {
+    AsciiSPrint (Msg, MsgSize, PablStr (STR_BATT_MV_FMT), PowerOnMv);
+    AsciiStrCatS (Msg, MsgSize, " [PON OCV]");
+  } else if (FB_BATTERY_DIAGNOSTICS) {
+    CHAR8 Detail[24];
+    AsciiSPrint (Detail, sizeof (Detail), " [FG=%x]", (UINT32)GaugeStatus);
+    AsciiStrCatS (Msg, MsgSize, Detail);
   }
 }
 

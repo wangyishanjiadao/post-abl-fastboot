@@ -326,7 +326,9 @@ fastboot getvar primary-boot-os                        # 查询持久化默认�
 | `fastboot getvar rpmb-region` | 只读解析 RPMB `DeviceInfo` 尾部（`+0x0CC8`）联想区域锁：`PRC`、`ROW`、`unset`、`corrupt` 或 `unavailable` |
 | `fastboot getvar oemowninfo-region` | 只读读取 `oemowninfo` 分区 `+0x00E4` 的 `countrycode` 字段（例如 `CNXX`） |
 | `fastboot getvar rollback-index:0` ~ `31` | 按需动态只读查询 RPMB `DeviceInfo.rollback_index[0..31]`（`0` 为 `vbmeta`、`1` 为 `recovery`、`2` 为 `vbmeta_system`、`3` 为 `boot`）；非 RPMB 数据源时返回 `unavailable`（已从 `getvar all` 静态列表移除，批量查看请使用 `fastboot oem rpmb-info`） |
-| `fastboot getvar battery-voltage` | 通过 `ChargerExDxe`（只读 I2C MM8013 电量计）读取当前电池电压（单位 mV） |
+| `fastboot getvar battery-voltage` | 当前电池电压（mV）。socrates 优先从 ChargerEx 读取，失败后查询原厂电量计，0 表示未取得当前电压。 |
+| `fastboot getvar battery-voltage-source` | 仅 socrates。返回 `charger-ex`、`pmic-fg`、`pon-ocv-only` 或 `unavailable`，详见[电压读数说明](platform-adaptation.md#diag-10-的电池电压)。 |
+| `fastboot getvar battery-ocv` | 仅 socrates。使用电量计回退时取得的开机开路电压快照（mV），0 表示本次没有快照。 |
 | `fastboot getvar battery-soc-ok` | 返回当前电量是否达到刷机安全阈值：`yes` / `no`（`TargetBatterySocOk()`；传感器读取失败时默认放行） |
 | `fastboot getvar terms-status` | 查询首次启动许可条款确认状态：`accepted`（已持久化同意）、`declined`（本次启动已拒绝，处于仅恢复原厂受限模式）或 `pending` |
 | `fastboot getvar stock-restore-targets` | 查询当前机型声明的拒绝条款恢复原厂白名单基础目标列表（默认 `raw_boot,abl,xbl,partition:4`） |

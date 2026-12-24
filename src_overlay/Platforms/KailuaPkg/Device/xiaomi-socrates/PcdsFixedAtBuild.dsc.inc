@@ -15,6 +15,7 @@
 
   # Stock boot is 96 MiB in a 192 MiB slot. A host may mirror its footer.
   gAndromedaPkgTokenSpaceGuid.PcdPablPaddedBootImageSize|0x06000000
+  gAndromedaPkgTokenSpaceGuid.PcdPablPmicFg10019|TRUE
 
   # Redmi K60 Pro (socrates) supports NO_AVB (has vbmeta_a/b, no pvmfw, no dataext)
   gQcomTokenSpaceGuid.PcdPablNoAvbSupported|TRUE
