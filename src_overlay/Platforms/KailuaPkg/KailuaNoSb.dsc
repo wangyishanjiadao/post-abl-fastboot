@@ -84,7 +84,7 @@
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|0
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerInBootOrder|FALSE
   gEfiMdeModulePkgTokenSpaceGuid.PcdSupportInfiniteBootRetries|TRUE
-  gEfiMdePkgTokenSpaceGuid.PcdDebugPrintErrorLevel|0x8007ee0f
+  gEfiMdePkgTokenSpaceGuid.PcdDebugPrintErrorLevel|0x8007ee4f
 
 [LibraryClasses.common.SEC]
   SecProtocolFinderLib|$(PACKAGE_NAME)/Library/SecProtocolFinderLib/SecProtocolFinderLib.inf
